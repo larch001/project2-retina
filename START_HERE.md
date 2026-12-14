@@ -43,7 +43,7 @@
 winget install --id Git.Git -e --source winget
 winget install --id astral-sh.uv -e --source winget
 # 关掉 PowerShell 重开
-git clone <队长发的仓库地址>
+git clone https://github.com/larch001/project2-retina.git
 cd project2-retina
 # 把 train/ 数据解压进来
 uv sync

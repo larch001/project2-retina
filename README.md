@@ -13,7 +13,8 @@
 ## 5 分钟跑通
 
 ```powershell
-git clone <仓库地址> && cd project2-retina
+git clone https://github.com/larch001/project2-retina.git
+cd project2-retina
 # 把 train/ 数据解压到根目录（images 不进 git）
 uv sync
 uv run python tools/check_env.py
