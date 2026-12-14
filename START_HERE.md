@@ -105,7 +105,7 @@ git push -u origin feat/c-features
 | 分支/PR/冲突/提交规范 | [docs/协作指南.md](docs/协作指南.md) |
 | 现在全组什么进度 | [STATUS.md](STATUS.md) |
 | 谁负责什么 | [team.json](team.json) |
-| 项目整体方案和答辩准备 | [执行方案_P2.md](../执行方案_P2.md) |
+| 项目整体方案和答辩准备 | [执行方案_P2.md](../project2/执行方案_P2.md) |
 
 ---
 
