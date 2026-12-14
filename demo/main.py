@@ -67,6 +67,10 @@ def spread_points(points, k):
 def run(root, use_vessels=False, max_points=10):
     for name in ['points', 'registred_images']:
         (root / name).mkdir(exist_ok=True)
+    existing = list((root / 'points').glob('control_points_*.txt'))
+    if existing and root.name == 'train':
+        print('[warn] 你在覆盖 train/points 下的 GT 控制点（%d 个文件）' % len(existing))
+        print('       只有交作业前的那一次运行才该这样；误操作可用 git checkout -- train/points 恢复')
     files = sorted((root / 'images').glob('*.*'))
     for p in files:
         if not p.stem.endswith('_1'):
