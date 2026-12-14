@@ -2,8 +2,10 @@
 
 五人协作开发包。**主程序 1 个 + 子程序 5 个**，每人负责一个子程序，互不阻塞。
 
-- 新同学先看 → [docs/环境配置.md](docs/环境配置.md)（15 分钟跑通）
-- 干活之前看 → [docs/协作指南.md](docs/协作指南.md)（分支、PR、冲突、怎么看到别人的进度）
+- **先读这个** → [START_HERE.md](START_HERE.md)（3 分钟，队员必读）
+- 队长看 → [docs/队长手册.md](docs/队长手册.md)（建仓库、合 PR、打包提交）
+- 装环境 → [docs/环境配置.md](docs/环境配置.md)（15 分钟跑通）
+- 分支/PR/冲突 → [docs/协作指南.md](docs/协作指南.md)
 - 现在谁在干什么 → [STATUS.md](STATUS.md)
 
 ---
@@ -41,6 +43,9 @@ uv run python compare.py baseline
 
 | 想干什么 | 命令 |
 |---|---|
+| 队长每日例行 | `uv run python tools/leader.py` |
+| 出进度曲线 | `uv run python tools/weekly.py` |
+| 打包提交物 | `uv run python tools/package_submission.py --leader 姓名 --id 学号` |
 | 环境自查 | `uv run python tools/check_env.py` |
 | 接口测试 | `uv run pytest` |
 | 跑 20 对评测（默认跳过血管分割） | `uv run python compare.py baseline` |

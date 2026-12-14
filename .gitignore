@@ -26,4 +26,5 @@ desktop.ini
 # ---- 临时产物 ----
 runs/
 out/
+dist/
 *.log

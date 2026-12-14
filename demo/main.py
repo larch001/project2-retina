@@ -43,7 +43,28 @@ def process(a, b, use_vessels=False):
     return register(a, b, x, y)
 
 
-def run(root, use_vessels=False):
+def spread_points(points, k):
+    """从内点里挑 k 个空间上摊得最开的点（最远点采样）。
+
+    内点可能几百个，全写进 control_points_*.txt 会和训练格式（10 行）不一致。
+    挑 10 个分布均匀的点，既对齐训练格式，又让单应矩阵的数值条件更好。
+    k <= 0 表示全要。
+    """
+    if k <= 0 or len(points) <= k:
+        return points
+    pts = points[:, :2].astype(np.float64)
+    centre = pts.mean(0)
+    first = int(np.argmax(((pts - centre) ** 2).sum(1)))
+    picked = [first]
+    dist = ((pts - pts[first]) ** 2).sum(1)
+    while len(picked) < k:
+        nxt = int(np.argmax(dist))
+        picked.append(nxt)
+        dist = np.minimum(dist, ((pts - pts[nxt]) ** 2).sum(1))
+    return points[np.sort(np.array(picked))]
+
+
+def run(root, use_vessels=False, max_points=10):
     for name in ['points', 'registred_images']:
         (root / name).mkdir(exist_ok=True)
     files = sorted((root / 'images').glob('*.*'))
@@ -55,9 +76,10 @@ def run(root, use_vessels=False):
             q = next(t for t in files if t.stem == key + '_2')
             a, b = read_image(p), read_image(q)
             out, pts, H = process(a, b, use_vessels)
+            kept = spread_points(pts, max_points)
             write_image(root / 'registred_images' / q.name, out)
-            np.savetxt(root / 'points' / ('control_points_' + key + '.txt'), pts, fmt='%.3f')
-            yield key, a, b, out, pts, H
+            np.savetxt(root / 'points' / ('control_points_' + key + '.txt'), kept, fmt='%.3f')
+            yield key, a, b, out, kept, H
         except Exception as error:
             print(key, 'FAILED', repr(error))
 
@@ -66,6 +88,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('root', type=Path, nargs='?', default=Path('.'))
     parser.add_argument('--vessels', action='store_true')
+    parser.add_argument('--max-points', type=int, default=10,
+                        help='每个 pair 输出几个控制点；0 = 全部内点（默认 10，和训练集一致）')
     args = parser.parse_args()
-    for key, _, _, _, pts, _ in run(args.root, args.vessels):
+    for key, _, _, _, pts, _ in run(args.root, args.vessels, args.max_points):
         print(key, len(pts))
