@@ -1,0 +1,46 @@
+[project]
+name = "project2-retina"
+version = "0.1.0"
+description = "Project 2 - retinal feature extraction and registration (5-person team)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "opencv-python>=4.9",
+    "scikit-image>=0.22",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.5",
+]
+
+[tool.uv]
+# 用系统已装的 Python，避免每人再下一份解释器（国内下载慢）
+python-preference = "system"
+# 缓存和目标盘不在同一个盘时，硬链接会失败，直接复制更稳
+link-mode = "copy"
+
+# 国内镜像；若镜像不可用，删掉这一段或设 UV_DEFAULT_INDEX=https://pypi.org/simple
+[[tool.uv.index]]
+name = "tuna"
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# compare.py 必须先改 sys.path 才能 import demo 里的模块，E402 是必然的
+"compare.py" = ["E402"]
+"tests/*" = ["E402"]

@@ -1,0 +1,4 @@
+# 课程要求的运行依赖（不用 uv 的同学可以 pip install -r requirements.txt）
+numpy>=1.26
+opencv-python>=4.9
+scikit-image>=0.22

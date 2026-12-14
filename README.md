@@ -1,0 +1,97 @@
+# Project 2｜眼底图像特征提取与配准
+
+五人协作开发包。**主程序 1 个 + 子程序 5 个**，每人负责一个子程序，互不阻塞。
+
+- 新同学先看 → [docs/环境配置.md](docs/环境配置.md)（15 分钟跑通）
+- 干活之前看 → [docs/协作指南.md](docs/协作指南.md)（分支、PR、冲突、怎么看到别人的进度）
+- 现在谁在干什么 → [STATUS.md](STATUS.md)
+
+---
+
+## 5 分钟跑通
+
+```powershell
+git clone <仓库地址> && cd project2-retina
+# 把 train/ 数据解压到根目录（images 不进 git）
+uv sync
+uv run python tools/check_env.py
+uv run pytest
+uv run python compare.py baseline
+```
+
+看到 `baseline 20 / 20 [...]` 就说明环境一致了。
+
+---
+
+## 模块与负责人
+
+| # | 文件 | 接口 | 负责人 |
+|---|---|---|---|
+| ① | `demo/preprocessing.py` | `preprocess(image) -> gray, mask` | A |
+| ② | `demo/segmentation.py` | `segment(gray, mask) -> vessels, skeleton` | B |
+| ③ | `demo/feature_extraction.py` | `features(gray, mask, original_shape) -> xy, desc` | C |
+| ④ | `demo/matching.py` | `match(x, d, y, e) -> x_match, y_match` | D |
+| ⑤ | `demo/registration.py` | `register(a, b, x, y) -> warped, inliers, H` | E |
+
+主程序 `demo/main.py` 和评测 `compare.py` 由队长维护。**只有这 6 个 `.py` 是提交物。**
+
+---
+
+## 常用命令
+
+| 想干什么 | 命令 |
+|---|---|
+| 环境自查 | `uv run python tools/check_env.py` |
+| 接口测试 | `uv run pytest` |
+| 跑 20 对评测（默认跳过血管分割） | `uv run python compare.py baseline` |
+| 带血管分割的路线 | `uv run python compare.py vessels` |
+| 看全组进度 | `uv run python tools/status.py` |
+| 刷新进度板 | `uv run python tools/status.py --write` |
+| 存档一次成绩 | `uv run python tools/save_result.py baseline --by A --note "改了什么"` |
+| 生成提交文件 | `uv run python demo/main.py demo` |
+| 代码风格 | `uv run ruff check demo tests tools` |
+
+> 不要手动激活虚拟环境，不要用 `pip install`。加依赖用 `uv add 包名`，并把 `pyproject.toml` + `uv.lock` 一起提交。
+
+---
+
+## 指标怎么读
+
+`results/*.csv` 每行一对图：
+
+| 列 | 含义 |
+|---|---|
+| `inliers` | RANSAC 内点数 |
+| `before_px` | 配准前 10 个人工点的平均距离（不配准的基线） |
+| `after_px` | **配准后**的平均距离，这是主指标，越小越好 |
+| `ssim_before` / `ssim_after` | 绿色通道缩到 512² 的 SSIM |
+
+当前基线（`results/reference.csv`）：**20/20，after_px ≈ 5.01，SSIM ≈ 0.87**。
+默认路线（跳过②）比带血管分割的路线略好，所以两个都要跑、都要报。
+
+---
+
+## 目录
+
+```
+demo/            课程提交的 6 个 .py
+compare.py       20 对评测 → results/
+tests/           接口契约测试（CI 也跑）
+tools/           进度板 / 成绩存档 / 环境自查 / 打包
+results/         baseline.csv, vessels.csv, reference.csv, history/
+train/           images(不入库) + points
+docs/            环境配置 + 协作指南
+STATUS.md        进度板
+team.json        谁负责哪个模块
+pyproject.toml   依赖与工具配置（uv）
+```
+
+---
+
+## 课程要求（别踩线）
+
+1. 定量测试只交 `demo/` 里 6 个 Python 文件 + 运行说明，输入放 `demo/images`，从根目录跑 `python demo/main.py demo`。
+2. 输出到 `demo/points/control_points_<id>.txt` 和 `demo/registred_images/<id>_2.<原扩展名>`（`registred` 是课程的拼写，别改）。
+3. **不提交**训练图、模型、标注。
+4. 定量阶段**只用传统算法**；深度学习只用于报告和答辩。
+5. 压缩包命名 `proj2_队长姓名_学号.zip`，只队长提交。

@@ -1,0 +1,29 @@
+# ---- Python / uv ----
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+uv.lock.bak
+
+# ---- 数据（不进 git，太大；用 data/README.md 里的方式获取）----
+train/images/
+demo/images/
+demo/points/
+demo/registred_images/
+!train/points/
+*.zip
+
+# ---- 编辑器 / 系统 ----
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- 临时产物 ----
+runs/
+out/
+*.log
