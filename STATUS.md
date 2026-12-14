@@ -16,11 +16,11 @@
 
 | 模块 | 负责人 | 文件 | 行数 | 改动 | TODO | 最近提交 |
 |---|---|---|---|---|---|---|
-| ① 预处理 | 待定 | `demo/preprocessing.py` | 9 | 1h | 0 | 未提交 |
-| ② 血管分割 | 待定 | `demo/segmentation.py` | 25 | 1h | 0 | 未提交 |
-| ③ 特征点 | 待定 | `demo/feature_extraction.py` | 13 | 1h | 0 | 未提交 |
-| ④ 匹配 | 待定 | `demo/matching.py` | 12 | 1h | 0 | 未提交 |
-| ⑤ 配准 | 待定 | `demo/registration.py` | 10 | 1h | 0 | 未提交 |
+| ① 预处理 | 待定 | `demo/preprocessing.py` | 10 | 0h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
+| ② 血管分割 | 待定 | `demo/segmentation.py` | 25 | 1h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
+| ③ 特征点 | 待定 | `demo/feature_extraction.py` | 15 | 0h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
+| ④ 匹配 | 待定 | `demo/matching.py` | 14 | 0h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
+| ⑤ 配准 | 待定 | `demo/registration.py` | 12 | 0h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
 
 ### 最新自测
 
@@ -30,7 +30,7 @@
 | reference | 20/20 | 56.32 | **5.01** | 0.8695 | `results/reference.csv` |
 | vessels | 20/20 | 56.32 | **5.11** | 0.8696 | `results/vessels.csv` |
 
-_更新时间：2026-12-14 15:10_
+_更新时间：2026-12-14 15:15_
 <!-- /AUTO:STATUS -->
 
 ## 完成定义（DoD）

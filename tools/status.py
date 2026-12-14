@@ -30,13 +30,29 @@ MARK_END = "<!-- /AUTO:STATUS -->"
 
 
 def git(*args: str) -> str:
-    try:
-        out = subprocess.run(
-            ["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=10
-        )
-        return out.stdout.strip() if out.returncode == 0 else ""
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        return ""
+    """调用 git；便携版/没进 PATH 时按常见位置兜底。"""
+    candidates = ["git"]
+    for extra in (
+        Path.home() / "AppData/Local/PortableGit/bin/git.exe",
+        Path("C:/Program Files/Git/cmd/git.exe"),
+    ):
+        if extra.exists():
+            candidates.append(str(extra))
+    for exe in candidates:
+        try:
+            out = subprocess.run(
+                [exe, *args],
+                cwd=ROOT,
+                capture_output=True,
+                encoding="utf-8",
+                errors="replace",   # git 输出是 UTF-8，Windows 默认按 GBK 解码会炸
+                timeout=10,
+            )
+        except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
+            continue
+        if out.returncode == 0 and out.stdout:
+            return out.stdout.strip()
+    return ""
 
 
 def module_row(mod: dict) -> dict:
