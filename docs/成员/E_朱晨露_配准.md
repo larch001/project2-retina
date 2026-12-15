@@ -1,5 +1,8 @@
 # E · 朱晨露 —— ⑤ 配准
 
+> ✅ **初版已经写好了**（MAGSAC++，阈值 10），数据见 [docs/初版说明.md](../初版说明.md) 里 ⑤ 那一节。
+> 下面"现在的代码"描述的是原始版本，现在的估计器已经换掉。
+
 > 模块文件：`demo/registration.py`
 > 函数：`register(a, b, x, y) -> warped, inliers, H`
 > 你的分支名：`feat/e-registration`

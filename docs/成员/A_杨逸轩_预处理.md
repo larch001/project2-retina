@@ -1,5 +1,8 @@
 # A · 杨逸轩 —— ① 预处理
 
+> ⚠️ **初版已经写好了**，先看 [docs/初版说明.md](../初版说明.md) 里 ① 那一节（含 5 组消融数据）。
+> 下面"现在的代码"描述的是原始版本，现在的实现已经参数化，以初版说明为准。
+
 > 模块文件：`demo/preprocessing.py`
 > 函数：`preprocess(image) -> gray, mask`
 > 你的分支名：`feat/a-preprocess`

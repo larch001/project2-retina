@@ -16,21 +16,21 @@
 
 | 模块 | 负责人 | 文件 | 行数 | 改动 | TODO | 最近提交 |
 |---|---|---|---|---|---|---|
-| ① 预处理 | 杨逸轩 | `demo/preprocessing.py` | 10 | 28h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
-| ② 血管分割 | 郭麟阁 | `demo/segmentation.py` | 25 | 29h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
-| ③ 特征点 | 腊炽 | `demo/feature_extraction.py` | 15 | 9h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
-| ④ 匹配 | 汤亦成 | `demo/matching.py` | 14 | 28h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
-| ⑤ 配准 | 朱晨露 | `demo/registration.py` | 12 | 28h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
+| ① 预处理 | 杨逸轩 | `demo/preprocessing.py` | 27 | 0h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
+| ② 血管分割 | 郭麟阁 | `demo/segmentation.py` | 44 | 0h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
+| ③ 特征点 | 腊炽 | `demo/feature_extraction.py` | 28 | 1h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
+| ④ 匹配 | 汤亦成 | `demo/matching.py` | 38 | 1h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
+| ⑤ 配准 | 朱晨露 | `demo/registration.py` | 24 | 1h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
 
 ### 最新自测
 
 | 路线 | 成功/总数 | 配准前(px) | 配准后(px) | SSIM | 文件 |
 |---|---|---|---|---|---|
-| baseline | 20/20 | 56.32 | **5.01** | 0.8695 | `results/baseline.csv` |
+| baseline | 20/20 | 56.32 | **2.07** | 0.8800 | `results/baseline.csv` |
 | reference | 20/20 | 56.32 | **5.01** | 0.8695 | `results/reference.csv` |
-| vessels | 20/20 | 56.32 | **5.11** | 0.8696 | `results/vessels.csv` |
+| vessels | 20/20 | 56.32 | **2.13** | 0.8799 | `results/vessels.csv` |
 
-_更新时间：2026-12-15 19:35_
+_更新时间：2026-12-16 01:38_
 <!-- /AUTO:STATUS -->
 
 ## 完成定义（DoD）

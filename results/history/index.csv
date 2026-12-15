@@ -1,2 +1,3 @@
 time,mode,by,pairs,after_px,ssim_after,note,file
 20261214_1514,baseline,lead,20,5.007,0.8695,基线复现 5.01px,20261214_1514_baseline_lead.csv
+20261216_0138,baseline,C,20,2.067,0.8800,initial: SIFT4000 + spatial guard + MAGSAC10,20261216_0138_baseline_C.csv

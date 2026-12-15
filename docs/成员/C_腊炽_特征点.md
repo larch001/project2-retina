@@ -1,5 +1,8 @@
 # C · 腊炽 —— ③ 特征点（队长）
 
+> ✅ **初版已经按 SIFT(4000) 落地**，数据见 [docs/初版说明.md](../初版说明.md) 里 ③ 那一节。
+> 下面第 3 节描述的是 2500 点的中间结果，最终版是 4000 点（2.0669）。
+
 > 模块文件：`demo/feature_extraction.py`
 > 函数：`features(gray, mask, original_shape) -> xy, desc`
 > 你的分支名：`feat/c-features`

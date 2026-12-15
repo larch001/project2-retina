@@ -1,5 +1,8 @@
 # B · 郭麟阁 —— ② 血管分割
 
+> ⚠️ **初版已经写好了**，先看 [docs/初版说明.md](../初版说明.md) 里 ② 那一节（含 6 组消融数据）。
+> 下面"现在的代码"描述的是原始版本；实测结论是"把骨架做干净反而变差"，原因写在初版说明里。
+
 > 模块文件：`demo/segmentation.py`
 > 函数：`segment(gray, mask) -> vessels, skeleton`
 > 你的分支名：`feat/b-segmentation`
