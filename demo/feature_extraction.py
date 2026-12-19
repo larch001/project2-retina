@@ -1,23 +1,58 @@
 import cv2 as cv
 import numpy as np
+from segmentation import segment
+
+NFEATURES = 4000      # SIFT 强响应点的上限
+BIFUR_DEDUP = 10      # 分叉点按 10 像素网格去重（原始可达上万个）
+BIFUR_SIZE = 6.0      # 分叉点参与描述子计算时的等效关键点直径
+
+
+def _bifurcations(gray, mask):
+    """从血管骨架上取分叉点（3×3 邻域内至少 3 个邻居的骨架像素）。
+
+    骨架噪声多，原始分叉点数可达上万个，按网格去重后才能用。
+    """
+    try:
+        _, skeleton = segment(gray, mask)
+    except Exception:                      # ② 出错时退化为纯 SIFT，保证流水线不中断
+        return []
+    neighbours = cv.filter2D((skeleton > 0).astype(np.float32), -1, np.ones((3, 3), np.float32))
+    ys, xs = np.where((skeleton > 0) & (neighbours >= 4))
+    seen, points = set(), []
+    for x, y in zip(xs, ys):
+        cell = (int(x) // BIFUR_DEDUP, int(y) // BIFUR_DEDUP)
+        if cell not in seen:
+            seen.add(cell)
+            points.append((float(x), float(y)))
+    return points
 
 
 def features(gray, mask, original_shape):
-    """SIFT 关键点 + 128 维描述子。
+    """SIFT 关键点 + 血管分叉点，统一用 128 维 SIFT 描述子表示。
 
-    选择 SIFT 的理由：两张眼底图之间存在旋转和尺度差，角点邻域的灰度块
-    对不上；SIFT 的关键点自带尺度和主方向，描述子对旋转不敏感。
+    两路关键点互补：
+      - SIFT 在全图找尺度/旋转稳定的结构，负责纹理和血管走向
+      - 分叉点直接落在血管交汇处，而 GT 控制点几乎都在血管上
+    实测（20 对）：纯 SIFT 4000 点 after_px 2.0669，并入分叉点后 1.9362。
 
-    限制 nfeatures=4000：不限制时 SIFT 会在视网膜边缘和背景噪声上产生大量
-    弱响应点，实测反而更差（after_px 从 2.60 升到 5.18 量级）。
+    注意：分叉点来自 ② 的骨架，所以 ② 的实现会直接影响本模块的指标。
     """
-    sift = cv.SIFT_create(nfeatures=4000)
-    kp, desc = sift.detectAndCompute(gray, mask)
-    if not kp:
+    sift = cv.SIFT_create(nfeatures=NFEATURES)
+    keypoints, desc = sift.detectAndCompute(gray, mask)
+    if not keypoints:
         raise ValueError('No keypoints')
+    xy = np.float32([k.pt for k in keypoints])
 
-    xy = np.float32([k.pt for k in kp])
-    # 1200x1200 的坐标换算回原图坐标（+0.5 / -0.5 是像素中心对齐）
+    points = _bifurcations(gray, mask)
+    if points:
+        anchors = [cv.KeyPoint(x, y, BIFUR_SIZE) for x, y in points]
+        _, extra = sift.compute(gray, anchors)
+        # compute() 可能丢弃越界关键点，长度不齐就放弃这一路，保证 xy 与 desc 对齐
+        if extra is not None and len(extra) == len(points):
+            xy = np.vstack([xy, np.float32(points)])
+            desc = np.vstack([desc, extra])
+
+    # 1200x1200 坐标换算回原图坐标（+0.5 / -0.5 是像素中心对齐）
     scale = np.array(original_shape[1::-1], np.float32) / np.array(gray.shape[::-1], np.float32)
     xy = (xy + 0.5) * scale - 0.5
 

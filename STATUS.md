@@ -16,21 +16,21 @@
 
 | 模块 | 负责人 | 文件 | 行数 | 改动 | TODO | 最近提交 |
 |---|---|---|---|---|---|---|
-| ① 预处理 | 杨逸轩 | `demo/preprocessing.py` | 27 | 0h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
-| ② 血管分割 | 郭麟阁 | `demo/segmentation.py` | 44 | 0h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
-| ③ 特征点 | 腊炽 | `demo/feature_extraction.py` | 28 | 1h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
-| ④ 匹配 | 汤亦成 | `demo/matching.py` | 38 | 1h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
-| ⑤ 配准 | 朱晨露 | `demo/registration.py` | 24 | 1h | 0 | b14fbc1 chore: 初始化协作骨架（uv + 五模块 + 评测 + 文档） |
+| ① 预处理 | 杨逸轩 | `demo/preprocessing.py` | 41 | 0h | 0 | 95a87f5 feat(preprocess): guard field-o... |
+| ② 血管分割 | 郭麟阁 | `demo/segmentation.py` | 107 | 0h | 0 | 2a6a323 feat(segmentation): add selecta... |
+| ③ 特征点 | 腊炽 | `demo/feature_extraction.py` | 63 | 0h | 0 | b45a64e feat(*): initial implementation... |
+| ④ 匹配 | 汤亦成 | `demo/matching.py` | 38 | 4d | 0 | b45a64e feat(*): initial implementation... |
+| ⑤ 配准 | 朱晨露 | `demo/registration.py` | 24 | 4d | 0 | b45a64e feat(*): initial implementation... |
 
 ### 最新自测
 
 | 路线 | 成功/总数 | 配准前(px) | 配准后(px) | SSIM | 文件 |
 |---|---|---|---|---|---|
-| baseline | 20/20 | 56.32 | **2.07** | 0.8800 | `results/baseline.csv` |
+| baseline | 20/20 | 56.32 | **1.94** | 0.8797 | `results/baseline.csv` |
 | reference | 20/20 | 56.32 | **5.01** | 0.8695 | `results/reference.csv` |
-| vessels | 20/20 | 56.32 | **2.13** | 0.8799 | `results/vessels.csv` |
+| vessels | 20/20 | 56.32 | **2.06** | 0.8793 | `results/vessels.csv` |
 
-_更新时间：2026-12-16 01:38_
+_更新时间：2026-12-19 17:02_
 <!-- /AUTO:STATUS -->
 
 ## 完成定义（DoD）
