@@ -1,44 +1,106 @@
+"""Retinal vessel segmentation. Select A-J via RETINA_METHOD or segment(..., method)."""
+
+import os
+
 import cv2 as cv
 import numpy as np
 
-BLACKHAT_KERNEL = 21   # 黑帽结构元尺寸，决定能检出多粗的血管
-OPEN_KERNEL = 3        # 开运算核，去掉孤立的响应噪点
-
-
-def segment(gray, mask):
-    """黑帽变换 → 大津法二值化 → 开运算 → 细化。
-
-    黑帽 = 原图 - 闭运算，能突出"比周围暗的细结构"，血管正好是暗的。
-    大津法自动选阈值，开运算去掉孤立噪点。
-
-    已知问题（实测）：一张图的骨架约 4.3 万像素，分叉点 1.7 万个，
-    正常视网膜骨架应该只有几百个分叉。原因是黑帽响应在背景上也有噪点，
-    细化之后每个噪点都变成了一个分叉。
-
-    试过的清理方案及结果（都让血管路线变差，所以没有采用）：
-      - 换 skimage 细化：分叉点 1.7 万 → 5400，但血管路线 2.13 → 2.21
-      - 去小连通域(<100px) + skimage 细化：→ 4990，血管路线 → 2.28
-      - 去小连通域(<300px)：→ 4253，血管路线 → 2.24
-    原因：清理掉的小连通域里包含真实血管段，血管图变小后 ③ 能用的关键点变少。
-    如果后续要提高血管质量，方向应该是换更强的血管增强（Frangi/Gabor），
-    而不是在现有二值图上做形态学修剪。
-    """
-    kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (BLACKHAT_KERNEL, BLACKHAT_KERNEL))
-    response = cv.morphologyEx(gray, cv.MORPH_BLACKHAT, kernel)
-    response[mask == 0] = 0
-    _, vessels = cv.threshold(response, 0, 255, cv.THRESH_BINARY | cv.THRESH_OTSU)
-    cross = cv.getStructuringElement(cv.MORPH_CROSS, (OPEN_KERNEL, OPEN_KERNEL))
-    vessels = cv.morphologyEx(vessels, cv.MORPH_OPEN, cross)
-    return vessels, skeletonize(vessels)
+DEFAULT_METHOD = "C"
+# enhancement, cleanup, skeleton, threshold
+METHODS = {
+    "H": ("blackhat", "area", "zhang", "fov"),
+    "I": ("blackhat", "area", "zhang", "fov_low"),
+    "J": ("blackhat", "area", "zhang", "fov_high"),
+    "A": ("blackhat", "open", "morph", "otsu"),
+    "B": ("blackhat", "open", "zhang", "otsu"),
+    "C": ("blackhat", "area", "zhang", "otsu"),
+    "D": ("multi", "area", "zhang", "otsu"),
+    "E": ("frangi", "area", "zhang", "otsu"),
+    "F": ("fusion", "area", "zhang", "otsu"),
+    "G": ("fusion", "area", "zhang", "double"),
+}
+CROSS = cv.getStructuringElement(cv.MORPH_CROSS, (3, 3))
 
 
 def skeletonize(vessels):
-    """逐层腐蚀剥离，剩下的就是不能被去掉的骨架（单像素宽中心线）。"""
-    cross = cv.getStructuringElement(cv.MORPH_CROSS, (3, 3))
+    """Original morphology method, also used by the optional deep route."""
     current = vessels.copy()
     skeleton = np.zeros_like(current)
     while cv.countNonZero(current):
-        smaller = cv.erode(current, cross, borderValue=0)
-        skeleton |= cv.subtract(current, cv.dilate(smaller, cross))
+        smaller = cv.erode(current, CROSS, borderValue=0)
+        skeleton |= cv.subtract(current, cv.dilate(smaller, CROSS))
         current = smaller
     return skeleton
+
+
+def blackhat(gray, diameter):
+    kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (diameter, diameter))
+    return cv.morphologyEx(gray, cv.MORPH_BLACKHAT, kernel)
+
+
+def enhance(gray, valid, mode, cache):
+    # cache belongs to exactly one image in segment_many.
+    if mode in cache:
+        return cache[mode]
+    if mode == "blackhat":
+        out = blackhat(gray, 21)
+    elif mode == "multi":
+        out = np.mean([blackhat(gray, k) for k in (9, 21, 35)], axis=0).astype(np.uint8)
+    elif mode == "frangi":
+        from skimage.filters import frangi
+
+        small = cv.resize(gray, None, fx=0.5, fy=0.5, interpolation=cv.INTER_AREA)
+        score = frangi(small.astype(np.float32) / 255, sigmas=(1, 2, 3), black_ridges=True)
+        score = cv.resize(score, gray.shape[::-1])
+        scale = max(float(np.percentile(score[valid], 99.8)), 1e-8)
+        out = np.clip(score * (255 / scale), 0, 255).astype(np.uint8)
+    else:
+        out = cv.addWeighted(
+            enhance(gray, valid, "multi", cache), 0.6, enhance(gray, valid, "frangi", cache), 0.4, 0
+        )
+    out[~valid] = 0
+    cache[mode] = out
+    return out
+
+
+def segment_many(gray, mask, methods):
+    valid = mask != 0
+    cache = {}
+    for name in methods:
+        mode, cleanup, thin, threshold = METHODS[name]
+        if not valid.any():
+            yield name, np.zeros_like(gray), np.zeros_like(gray)
+            continue
+        response = enhance(gray, valid, mode, cache)
+        t, binary = cv.threshold(response, 0, 255, cv.THRESH_BINARY | cv.THRESH_OTSU)
+        if threshold.startswith("fov"):
+            # Estimate contrast only from the valid field supplied by module A.
+            t, _ = cv.threshold(response[valid], 0, 255, cv.THRESH_BINARY | cv.THRESH_OTSU)
+            ratio = {"fov": 1.0, "fov_low": 0.8, "fov_high": 1.2}[threshold]
+            binary = ((response > ratio * t) & valid).astype(np.uint8) * 255
+        if threshold == "double":
+            from skimage.filters import apply_hysteresis_threshold
+
+            binary = apply_hysteresis_threshold(response, t * 0.55, t).astype(np.uint8) * 255
+        if cleanup == "open":
+            vessels = cv.morphologyEx(binary, cv.MORPH_OPEN, CROSS)
+        else:
+            _, labels, stats, _ = cv.connectedComponentsWithStats(binary, connectivity=8)
+            keep = stats[:, cv.CC_STAT_AREA] >= 50
+            keep[0] = False
+            vessels = keep[labels].astype(np.uint8) * 255
+        if thin == "morph":
+            skeleton = skeletonize(vessels)
+        else:
+            from skimage.morphology import skeletonize as thin_binary
+
+            skeleton = thin_binary(vessels > 0, method="zhang").astype(np.uint8) * 255
+        yield name, vessels, skeleton
+
+
+def segment(gray, mask, method=None):
+    name = (method or os.getenv("RETINA_METHOD", DEFAULT_METHOD)).upper()
+    if name not in METHODS:
+        raise ValueError("RETINA_METHOD must be A-J")
+    _, vessels, skeleton = next(segment_many(gray, mask, [name]))
+    return vessels, skeleton
