@@ -18,6 +18,7 @@
 
 **唯一的主指标**：`results/baseline.csv` 里的 `after_px` —— 用 10 个人工点算的平均误差，越小越好。
 当前基线 **5.01 px**，不配准是 56.32 px。
+（现在已经做到 **1.94 px**，最初版本是 5.01。完整现状见 [docs/初版说明.md](docs/初版说明.md)。）
 
 ---
 
@@ -71,7 +72,7 @@ uv run python tools/save_result.py baseline --by C --note "corner 阈值 0.01"
 
 # ⑤ 提交
 git add demo/feature_extraction.py results
-git commit -m "feat(features): lower corner threshold, after_px 5.01 -> 4.62"
+git commit -m "feat(features): fuse SIFT with vessel bifurcations, after_px 2.07 -> 1.94"
 git push -u origin feat/c-features
 # ⑥ GitHub Desktop 里点 Create Pull Request
 ```

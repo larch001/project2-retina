@@ -164,7 +164,7 @@ git push -u origin feat/d-matching
 
 | 策略 | 平均匹配数 | 平均内点 | 内点率 | after_px |
 |---|---|---|---|---|
-| 现状（互检 0.65） | 1948 | 294 | 15% | 2.5974 |
+| 现状（互检 0.65 + 位移护栏） | 1666 | 1184 | 71% | 1.9362 |
 | 自适应阈值 | ? | ? | ? | ? |
 | + 空间一致性 | ? | ? | ? | ? |
 
@@ -212,7 +212,7 @@ git push -u origin feat/d-matching
 【改完必须验证并汇报】
   uv run pytest                     → 5 passed
   uv run python compare.py baseline → 20/20，不能有 FAILED
-  汇报：平均匹配数、平均内点数、内点率、after_px（当前基线 2.5974）
+  汇报：平均匹配数、平均内点数、内点率、after_px（当前基线 1.9362）
 
 【如果 after_px 变差但内点率变好】说明匹配太少了，RANSAC 样本不够，要放宽阈值。
 ```

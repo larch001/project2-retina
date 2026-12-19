@@ -22,11 +22,13 @@ preprocess → segment → features → match → register
 
 当前基线（20 对，全部成功）：
 
-| 指标 | 值 |
-|---|---|
-| `before_px`（不配准时） | 56.32 |
-| `after_px` | **5.0068** |
-| `ssim_after` | 0.8695 |
+| 指标 | 当前值 | 最初版本 |
+|---|---|---|
+| `before_px`（不配准时） | 56.32 | 56.32 |
+| `after_px` | **1.9362** | 5.0068 |
+| `ssim_after` | **0.8797** | 0.8695 |
+
+**判据：`after_px` 要低于 1.9362 才算改进。** 完整现状见 [docs/初版说明.md](docs/初版说明.md)。
 
 ---
 
@@ -66,14 +68,17 @@ preprocess → segment → features → match → register
 - 输入 `image`：BGR 三通道 `uint8`，任意尺寸（实际 2912×2912）。
 - 输出 `gray`：`uint8`，**尺寸必须是 1200×1200**（流水线内部统一到这个尺度）。
 - 输出 `mask`：`uint8`，与 `gray` 同尺寸，取值只能是 `{0,1}` 或 `{0,255}`，且有效区域占比在 5%–95% 之间（不能全空也不能全满）。
-- 现状：取绿通道 → resize 1200×1200 → 圆形视场掩膜（`>12` 再腐蚀 25×25）→ `equalizeHist`。
+- 现状：取绿通道 → resize 1200×1200 → `equalizeHist` → 视场掩膜（`>12` 再腐蚀 25×25）。
+  掩膜覆盖率不在 5%–95% 时依次退回 Otsu 阈值、中心椭圆，保证契约永远成立。
 
 ### ② `segment(gray, mask) -> vessels, skeleton`
 
 - 输入是 ① 的输出。
 - `vessels`：`uint8`，取值 **只能是 `{0,255}`**，与 `gray` 同尺寸。
 - `skeleton`：二值，与 `gray` 同尺寸，且 `skeleton.sum() <= vessels.sum()`（骨架不可能比血管还多）。
-- 现状：黑帽变换（椭圆核 21）→ OTSU → 开运算 → 自写腐蚀细化算法。
+- 现状：支持 A–J 十种组合（增强 × 清理 × 细化 × 阈值），默认 `C` =
+  黑帽（椭圆核 21）+ 连通域清理（≥50 px）+ zhang 细化 + OTSU。
+  ⚠️ 默认方法由环境变量 `RETINA_METHOD` 覆盖，**改默认值会让全组数字变化**。
 
 ### ③ `features(gray, mask, original_shape) -> xy, desc`
 
@@ -82,14 +87,17 @@ preprocess → segment → features → match → register
   内部在 1200×1200 上做检测，输出前要换算回去：`(xy + 0.5) * 原宽高 / 1200 - 0.5`。
 - `desc`：`float32` 的 `(N, D)`，行数必须等于 `len(xy)`，**每行必须是 L2 归一化**（`norm == 1 ± 1e-3`），这样点积就等于归一化相关。
 - 全部数值必须有限（不能有 `nan` / `inf`）。
-- 现状：`goodFeaturesToTrack(gray, 1600, 0.003, 10, mask=mask, blockSize=5)`，每点取 51×51 patch → resize 15×15 → 去均值 → 归一化。
+- 现状：`SIFT_create(nfeatures=4000)` 的强响应点 + 血管骨架分叉点（按 10 像素网格去重），
+  两路都用 SIFT `compute` 算描述子，再统一归一化到单位长度（OpenCV 原始范数约 512）。
+  ⚠️ 分叉点来自 ② 的骨架，所以 ② 的实现会直接影响 ③ 的指标。
 
 ### ④ `match(x, d, y, e) -> x_match, y_match`
 
 - 输入是两张图的 `(xy, desc)`。
 - 输出两个 `(M, 2)` 的 `float` 数组，**一一对应**、行数相同、`M >= 4`（少于 4 对估不出单应）。
 - 自己和自己匹配必须全中（见 `test_match_contract`）。
-- 现状：`cv.gemm` 算相关矩阵 → 每行取最大 → 双向一致性检查 + 阈值 0.65。
+- 现状：`cv.gemm` 算相关矩阵 → 每行取最大 → 双向一致性检查 + 阈值 0.65 →
+  位移一致性护栏（用最高分的 200 对估主位移，剔除偏移超过 300 px 的匹配）。
 
 ### ⑤ `register(a, b, x, y) -> warped, inliers, H`
 
@@ -97,7 +105,7 @@ preprocess → segment → features → match → register
 - `warped`：与 `a` 同 shape 的 `uint8`，是把 `b` 变换到 `a` 的结果。
 - `inliers`：`(K, 4)` 的 `float`，每行是 `[x_a, y_a, x_b, y_b]`（内点对）。
 - `H`：`float64` 的 `(3, 3)`，方向是 **`b` → `a`**（`warpPerspective(b, H, ...)` 得到 `warped`）。
-- 现状：`cv.findHomography(y, x, cv.RANSAC, 6)` → `warpPerspective`。
+- 现状：`cv.findHomography(y, x, cv.USAC_MAGSAC, 10)`（先 `cv.setRNGSeed(0)`）→ `warpPerspective`。
 
 ---
 
@@ -105,7 +113,7 @@ preprocess → segment → features → match → register
 
 ```powershell
 uv sync                                  # 装依赖（一次就够）
-uv run pytest                            # 5 个接口契约测试，必须全绿
+uv run pytest                            # 17 个测试（5 契约 + 12 分割），必须全绿
 uv run python compare.py baseline        # 20 对评测，产出 results/baseline.csv
 uv run python compare.py vessels         # 换一条路线（用血管骨架约束特征点）
 uv run python tools/check_env.py         # 环境自检
@@ -152,7 +160,7 @@ git push -u origin feat/c-features
 
 ## 6. 改完必须交出的三样东西
 
-1. `uv run pytest` → `5 passed`
+1. `uv run pytest` → 全绿（当前 17 passed）
 2. `uv run python compare.py baseline` → 贴出 `20 / 20 [...]` 那一行，**并说明 `after_px` 从多少变成多少**
 3. `uv run python tools/save_result.py baseline --by <字母> --note "<一句话>"`
 
@@ -166,11 +174,11 @@ git push -u origin feat/c-features
 
 | 模块 | 当前实现 | 可能的改进方向 |
 |---|---|---|
-| ① 预处理 | 绿通道 + 直方图均衡 + 圆形掩膜 | CLAHE 代替 equalizeHist；更好的视场掩膜（避免腐蚀太多）；光照不均校正 |
-| ② 分割 | 黑帽 + OTSU + 开运算 + 自写细化 | Frangi/Hessian 脊线滤波；Gabor 多方向；自适应阈值；细化换 `cv.ximgproc.thinning` |
-| ③ 特征点 | 角点 + 降采样 patch 相关性 | 血管交点/分叉点作为关键点；SIFT/ORB（传统方法，允许）；描述子换成梯度方向直方图 |
-| ④ 匹配 | 相关矩阵 + 双向 + 阈值 | Lowe ratio test；kNN + 交叉验证；RANSAC 前先做几何一致性 |
-| ⑤ 配准 | `findHomography` RANSAC | 改 `RANSAC` 阈值；先粗后精；用仿射模型对比单应；内点重估 |
+| ① 预处理 | 绿通道 + 全局直方图均衡 + 腐蚀 25 掩膜 + 覆盖率兜底 | 光照不均校正（sigma 扫描）；CLAHE 已试过更差，不必再试 |
+| ② 分割 | 黑帽 + 连通域清理 + zhang 细化（默认 C） | Frangi 用分位数阈值重试；Gabor 多方向；保留 A–J 对比表 |
+| ③ 特征点 | SIFT 4000 + 血管分叉点融合 | SURF/ORB 对比；关键点数量与耗时权衡；描述子降维换速度 |
+| ④ 匹配 | 相关矩阵 + 双向 + 位移护栏 | 护栏升级为分块仿射；ratio test 在 SIFT 上已证明无效 |
+| ⑤ 配准 | MAGSAC 阈值 10 | 单应 vs `estimateAffinePartial2D`；迭代精化 |
 
 **关键事实**：GT 控制点几乎都落在血管上（离血管骨架 2–7 px）。所以"把特征点约束到血管上"通常是提升最大的方向——②和③配合得好，`after_px` 会明显下降。
 
@@ -180,7 +188,7 @@ git push -u origin feat/c-features
 
 - [ ] 只改了自己那一个 `.py`
 - [ ] 函数签名一个字没动
-- [ ] `uv run pytest` 5 passed
+- [ ] `uv run pytest` 全绿（当前 17 passed）
 - [ ] `compare.py baseline` 20/20，没有 FAILED
 - [ ] `after_px` 没变差（变好就贴数字）
 - [ ] 没有 import 深度学习库

@@ -16,9 +16,9 @@
 
 | 模块 | 负责人 | 文件 | 行数 | 改动 | TODO | 最近提交 |
 |---|---|---|---|---|---|---|
-| ① 预处理 | 杨逸轩 | `demo/preprocessing.py` | 41 | 0h | 0 | 95a87f5 feat(preprocess): guard field-o... |
-| ② 血管分割 | 郭麟阁 | `demo/segmentation.py` | 107 | 0h | 0 | 2a6a323 feat(segmentation): add selecta... |
-| ③ 特征点 | 腊炽 | `demo/feature_extraction.py` | 63 | 0h | 0 | b45a64e feat(*): initial implementation... |
+| ① 预处理 | 杨逸轩 | `demo/preprocessing.py` | 41 | 1h | 0 | 95a87f5 feat(preprocess): guard field-o... |
+| ② 血管分割 | 郭麟阁 | `demo/segmentation.py` | 107 | 1h | 0 | 2a6a323 feat(segmentation): add selecta... |
+| ③ 特征点 | 腊炽 | `demo/feature_extraction.py` | 63 | 1h | 0 | e2fe592 feat(features): fuse SIFT keypo... |
 | ④ 匹配 | 汤亦成 | `demo/matching.py` | 38 | 4d | 0 | b45a64e feat(*): initial implementation... |
 | ⑤ 配准 | 朱晨露 | `demo/registration.py` | 24 | 4d | 0 | b45a64e feat(*): initial implementation... |
 
@@ -30,7 +30,7 @@
 | reference | 20/20 | 56.32 | **5.01** | 0.8695 | `results/reference.csv` |
 | vessels | 20/20 | 56.32 | **2.06** | 0.8793 | `results/vessels.csv` |
 
-_更新时间：2026-12-19 17:02_
+_更新时间：2026-12-19 17:59_
 <!-- /AUTO:STATUS -->
 
 ## 完成定义（DoD）
