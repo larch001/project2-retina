@@ -102,6 +102,6 @@ def segment_many(gray, mask, methods):
 def segment(gray, mask, method=None):
     name = (method or ACTIVE_METHOD or DEFAULT_METHOD).upper()
     if name not in METHODS:
-        raise ValueError("RETINA_METHOD must be A-J")
+        raise ValueError("Segmentation method must be A-J")
     _, vessels, skeleton = next(segment_many(gray, mask, [name]))
     return vessels, skeleton
