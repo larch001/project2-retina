@@ -1,11 +1,12 @@
-"""Retinal vessel segmentation. Select A-J via RETINA_METHOD or segment(..., method)."""
+"""Retinal vessel segmentation. Select A-J via segment(..., method) or ACTIVE_METHOD."""
 
-import os
 
 import cv2 as cv
 import numpy as np
 
 DEFAULT_METHOD = "C"
+# 仅由 run_b.py 这类批量工具显式设置；不读环境变量，避免"同一份代码在不同机器上结果不同"。
+ACTIVE_METHOD = None
 # enhancement, cleanup, skeleton, threshold
 METHODS = {
     "H": ("blackhat", "area", "zhang", "fov"),
@@ -99,7 +100,7 @@ def segment_many(gray, mask, methods):
 
 
 def segment(gray, mask, method=None):
-    name = (method or os.getenv("RETINA_METHOD", DEFAULT_METHOD)).upper()
+    name = (method or ACTIVE_METHOD or DEFAULT_METHOD).upper()
     if name not in METHODS:
         raise ValueError("RETINA_METHOD must be A-J")
     _, vessels, skeleton = next(segment_many(gray, mask, [name]))

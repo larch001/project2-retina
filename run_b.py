@@ -11,8 +11,8 @@ import numpy as np
 from skimage.metrics import structural_similarity
 
 sys.path.insert(0, str(Path("demo").resolve()))
-import os
 
+import segmentation
 from main import process, read_image, write_image
 from preprocessing import preprocess
 from segmentation import METHODS, segment
@@ -30,7 +30,7 @@ def pair(job):
     rows = []
     for name in names:
         try:
-            os.environ["RETINA_METHOD"] = name
+            segmentation.ACTIVE_METHOD = name
             if preview and name != "BASE":
                 gray, mask = preprocess(a)
                 vessels, skeleton = segment(gray, mask)
