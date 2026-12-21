@@ -16,21 +16,21 @@
 
 | 模块 | 负责人 | 文件 | 行数 | 改动 | TODO | 最近提交 |
 |---|---|---|---|---|---|---|
-| ① 预处理 | 杨逸轩 | `demo/preprocessing.py` | 41 | 3h | 0 | 95a87f5 feat(preprocess): guard field-o... |
-| ② 血管分割 | 郭麟阁 | `demo/segmentation.py` | 108 | 0h | 0 | 2a6a323 feat(segmentation): add selecta... |
-| ③ 特征点 | 腊炽 | `demo/feature_extraction.py` | 63 | 3h | 0 | e2fe592 feat(features): fuse SIFT keypo... |
-| ④ 匹配 | 汤亦成 | `demo/matching.py` | 38 | 4d | 0 | b45a64e feat(*): initial implementation... |
-| ⑤ 配准 | 朱晨露 | `demo/registration.py` | 24 | 4d | 0 | b45a64e feat(*): initial implementation... |
+| ① 预处理 | 杨逸轩 | `demo/preprocessing.py` | 41 | 2d | 0 | 95a87f5 feat(preprocess): guard field-o... |
+| ② 血管分割 | 郭麟阁 | `demo/segmentation.py` | 108 | 0h | 0 | 82d0f43 fix(B/C): reuse FOV skeleton, e... |
+| ③ 特征点 | 腊炽 | `demo/feature_extraction.py` | 78 | 0h | 0 | 1707ea3 fix(features): restore skeleton... |
+| ④ 匹配 | 汤亦成 | `demo/matching.py` | 146 | 0h | 0 | fb2619f feat(matching): refine candidat... |
+| ⑤ 配准 | 朱晨露 | `demo/registration.py` | 24 | 6d | 0 | b45a64e feat(*): initial implementation... |
 
 ### 最新自测
 
 | 路线 | 成功/总数 | 配准前(px) | 配准后(px) | SSIM | 文件 |
 |---|---|---|---|---|---|
-| baseline | 20/20 | 56.32 | **1.94** | 0.8797 | `results/baseline.csv` |
+| baseline | 20/20 | 56.32 | **1.89** | 0.8795 | `results/baseline.csv` |
 | reference | 20/20 | 56.32 | **5.01** | 0.8695 | `results/reference.csv` |
-| vessels | 20/20 | 56.32 | **2.06** | 0.8793 | `results/vessels.csv` |
+| vessels | 20/20 | 56.32 | **1.89** | 0.8793 | `results/vessels.csv` |
 
-_更新时间：2026-12-19 19:44_
+_更新时间：2026-12-21 19:09_
 <!-- /AUTO:STATUS -->
 
 ## 完成定义（DoD）
