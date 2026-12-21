@@ -5,12 +5,11 @@ import sys
 import time
 
 import numpy as np
-from PIL import Image
 from skimage.metrics import structural_similarity as ssim
-from skimage.transform import resize, warp
+from skimage.transform import warp
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from run_submission import estimate_pair, load_green, prepare
+from run_submission import estimate_pair, load_green
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "train")
 IMG, PTS = os.path.join(ROOT, "images"), os.path.join(ROOT, "points")

@@ -22,10 +22,10 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 from skimage import exposure
-from skimage.feature import SIFT, ORB, match_descriptors
+from skimage.feature import ORB, SIFT, match_descriptors
 from skimage.measure import ransac
 from skimage.registration import phase_cross_correlation
-from skimage.transform import SimilarityTransform, AffineTransform, resize, warp
+from skimage.transform import AffineTransform, SimilarityTransform, resize, warp
 
 EXTS = (".jpg", ".jpeg", ".png", ".tif", ".tiff")
 MAX_POINTS = 10          # training files contain exactly 10 rows
