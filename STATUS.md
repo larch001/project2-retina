@@ -17,10 +17,10 @@
 | 模块 | 负责人 | 文件 | 行数 | 改动 | TODO | 最近提交 |
 |---|---|---|---|---|---|---|
 | ① 预处理 | 杨逸轩 | `demo/preprocessing.py` | 41 | 2d | 0 | 95a87f5 feat(preprocess): guard field-o... |
-| ② 血管分割 | 郭麟阁 | `demo/segmentation.py` | 108 | 0h | 0 | 82d0f43 fix(B/C): reuse FOV skeleton, e... |
-| ③ 特征点 | 腊炽 | `demo/feature_extraction.py` | 78 | 0h | 0 | 1707ea3 fix(features): restore skeleton... |
-| ④ 匹配 | 汤亦成 | `demo/matching.py` | 146 | 0h | 0 | fb2619f feat(matching): refine candidat... |
-| ⑤ 配准 | 朱晨露 | `demo/registration.py` | 24 | 6d | 0 | b45a64e feat(*): initial implementation... |
+| ② 血管分割 | 郭麟阁 | `demo/segmentation.py` | 108 | 4h | 0 | 82d0f43 fix(B/C): reuse FOV skeleton, e... |
+| ③ 特征点 | 腊炽 | `demo/feature_extraction.py` | 78 | 4h | 0 | 1707ea3 fix(features): restore skeleton... |
+| ④ 匹配 | 汤亦成 | `demo/matching.py` | 146 | 4h | 0 | fb2619f feat(matching): refine candidat... |
+| ⑤ 配准 | 朱晨露 | `demo/registration.py` | 38 | 0h | 0 | a5be913 refactor(registration): keep va... |
 
 ### 最新自测
 
@@ -30,7 +30,7 @@
 | reference | 20/20 | 56.32 | **5.01** | 0.8695 | `results/reference.csv` |
 | vessels | 20/20 | 56.32 | **1.89** | 0.8793 | `results/vessels.csv` |
 
-_更新时间：2026-12-21 19:09_
+_更新时间：2026-12-21 23:05_
 <!-- /AUTO:STATUS -->
 
 ## 完成定义（DoD）
