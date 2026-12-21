@@ -11,8 +11,7 @@ ROOT = Path(r"E:\LaChi\Documents\大三上\生物医学图像处理\labfinal\具
 sys.path.insert(0, str(ROOT / "demo"))
 
 import main  # noqa: E402
-from feature_extraction import (BIFUR_DEDUP, BIFUR_SIZE, NFEATURES,  # noqa: E402
-                                _junctions, _skeleton_of, features)
+from feature_extraction import BIFUR_DEDUP, BIFUR_SIZE, NFEATURES, _junctions, _skeleton_of, features  # noqa: E402
 
 stats = []
 for p in sorted((ROOT / "train" / "images").glob("*.jpg")):
