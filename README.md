@@ -119,19 +119,35 @@ git push -u origin feat/<字母>-<模块>
 ## 目录
 
 ```
-demo/            提交的 6 个 .py（main + 五个模块）
-compare.py       20 对评测 → results/
+demo/            提交物：main.py + 五个模块 + images/ points/ registred_images/ + README.md
+train/           课程数据：images（不入库）+ points（真值，入库）
+compare.py       我们的评测入口（20 对 TRE + SSIM）→ results/
 tests/           接口契约测试（CI 也跑）
-tools/           进度板 / 成绩存档 / 环境自查 / 打包
+tools/           进度板 / 成绩存档 / 环境自查 / 打包；tools/official/ 是助教的参考脚本
 extras/          实验与可视化脚本（不属于提交物）
 results/         baseline.csv, vessels.csv, reference.csv, history/
 reports/         各人的实验数据与插图
-train/           images（不入库）+ points（真值，入库）
 docs/            文档（见下方文档地图）
 STATUS.md        进度板
 team.json        谁负责哪个模块
 pyproject.toml   依赖与工具配置（uv）
 ```
+
+---
+
+## 和助教给的 `project2/` 目录对照
+
+| 助教的结构 | 本仓库的对应物 |
+|---|---|
+| `demo/`（提交这个文件夹） | `demo/`，结构一致，**多了 `README.md` 运行说明** |
+| `demo/images` `demo/points` `demo/registred_images` | 同名目录（内容不入库，只保留空文件夹） |
+| `train/images` `train/points` | 同名（images 不入库） |
+| `run_submission.py`（助教的基线实现） | `tools/official/run_submission.py`，仅作对照 |
+| `evaluate_train.py`（助教的评测） | `compare.py`（我们自己的评测）+ `tools/official/evaluate_train.py` |
+| `check_landmarks.py` | `tools/official/check_landmarks.py` |
+| `执行方案_P2.md` | `docs/助教的执行方案.md` |
+
+**提交时只需打包 `demo/` 文件夹**，命名 `proj2_队长姓名_学号.zip`。
 
 ---
 
@@ -142,6 +158,7 @@ pyproject.toml   依赖与工具配置（uv）
 | 知道这个项目在做什么、五步流程 | [讲解/01-项目总览](docs/讲解/01-项目总览.md) |
 | 搞懂 ③ 特征点这一块 | [讲解/02-我的部分](docs/讲解/02-我的部分.md) |
 | 从零补图像处理基础 | [讲解/03-知识手册](docs/讲解/03-知识手册.md) |
+| 助教给的执行方案（含评分口径分析） | [助教的执行方案](docs/助教的执行方案.md) |
 | 看最终成绩、五模块贡献、风险 | [最终说明](docs/最终说明.md) |
 | 分工、Git 流程、给 AI 的操作指南 | [团队协作](docs/团队协作.md) |
 | 装环境、队长运维、打包提交 | [环境与运维](docs/环境与运维.md) |

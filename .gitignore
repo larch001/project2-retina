@@ -6,12 +6,20 @@ __pycache__/
 .ruff_cache/
 uv.lock.bak
 
-# ---- 数据（不进 git，太大；用 data/README.md 里的方式获取）----
+# ---- 数据（不进 git，太大）----
 train/images/
-demo/images/
-demo/points/
-demo/registred_images/
+
+# ---- demo 的输入/输出目录：保留文件夹本身，忽略里面的内容 ----
+demo/images/*
+!demo/images/.gitkeep
+demo/points/*
+!demo/points/.gitkeep
+demo/registred_images/*
+!demo/registred_images/.gitkeep
+
+# 训练集真值点要进库（评测要用）
 !train/points/
+
 *.zip
 
 # ---- 编辑器 / 系统 ----
