@@ -1,18 +1,14 @@
 # Project 2｜眼底图像特征提取与配准
 
-五人协作开发包。**主程序 1 个 + 子程序 5 个**，每人负责一个子程序，互不阻塞。
+同一只眼睛先后拍两张眼底照片，找出两张图之间的对应点，估计变换矩阵，把第二张对齐到第一张上。
 
-- **先看这个** → [docs/最终说明.md](docs/最终说明.md)（唯一权威说明：成绩、五个模块、复现、风险）
-- 交付自检 → [docs/自检报告.md](docs/自检报告.md)（逐条可复核的清单）
-- 过程记录 → [docs/初版说明.md](docs/初版说明.md)（各模块的初版与实验数据）
-- **先读这个** → [START_HERE.md](START_HERE.md)（3 分钟，队员必读）
-- **你是哪个模块** → [docs/团队分工.md](docs/团队分工.md)（五人分工总览）
-- **你的个人任务书** → `docs/成员/` 下找你名字的那份（含"给 AI 看的"那一节）
-- 队长看 → [docs/队长手册.md](docs/队长手册.md)（建仓库、合 PR、打包提交）
-- 装环境 → [docs/环境配置.md](docs/环境配置.md)（15 分钟跑通）
-- 分支/PR/冲突 → [docs/协作指南.md](docs/协作指南.md)
-- 现在谁在干什么 → [STATUS.md](STATUS.md)
-- 用 AI 写代码 → [AGENTS.md](AGENTS.md)
+**提交物只有 6 个 `.py`**：`demo/main.py` + 五个模块。其余都是协作和评测工具。
+
+| 指标 | 最初版本 | 现在 |
+|---|---|---|
+| 控制点平均距离 `after_px`（越小越好） | 5.0068 | **1.8938** |
+| 图像相似度 `ssim_after`（越接近 1 越好） | 0.8695 | **0.8797** |
+| 20 对成功率 | 20 / 20 | 20 / 20 |
 
 ---
 
@@ -21,28 +17,64 @@
 ```powershell
 git clone https://github.com/larch001/project2-retina.git
 cd project2-retina
-# 把 train/ 数据解压到根目录（images 不进 git）
+# 把课程给的 train/ 数据放进根目录（train/images 不进 git，train/points 已在库里）
 uv sync
-uv run python tools/check_env.py
-uv run pytest
-uv run python compare.py baseline
+uv run pytest -o addopts= -q            # 期望：19 passed
+uv run python compare.py baseline       # 期望：20 / 20，after_px 1.8938（约 80 秒）
 ```
 
-看到 `baseline 20 / 20 [...]` 就说明环境一致了。
+两条都对，说明环境一致。任何一条不对，先看 [环境与运维](docs/环境与运维.md)，别往下改代码。
+
+> 国内网络需要先配代理，否则 `git clone` / `git push` 会卡住：
+> `git config --global http.https://github.com.proxy http://127.0.0.1:7897`
 
 ---
 
-## 模块与负责人
+## 谁负责什么
 
-| # | 文件 | 接口 | 负责人 |
+| 模块 | 文件 | 函数 | 负责人 |
 |---|---|---|---|
-| ① | `demo/preprocessing.py` | `preprocess(image) -> gray, mask` | A |
-| ② | `demo/segmentation.py` | `segment(gray, mask) -> vessels, skeleton` | B |
-| ③ | `demo/feature_extraction.py` | `features(gray, mask, original_shape) -> xy, desc` | C |
-| ④ | `demo/matching.py` | `match(x, d, y, e) -> x_match, y_match` | D |
-| ⑤ | `demo/registration.py` | `register(a, b, x, y) -> warped, inliers, H` | E |
+| ① 预处理 | `demo/preprocessing.py` | `preprocess(image) -> gray, mask` | 杨逸轩 |
+| ② 血管分割 | `demo/segmentation.py` | `segment(gray, mask) -> vessels, skeleton` | 郭麟阁 |
+| ③ 特征点 | `demo/feature_extraction.py` | `features(gray, mask, original_shape) -> xy, desc` | 腊炽 |
+| ④ 匹配 | `demo/matching.py` | `match(x, d, y, e) -> x_match, y_match` | 汤亦成 |
+| ⑤ 配准 | `demo/registration.py` | `register(a, b, x, y) -> warped, inliers, H` | 朱晨露 |
 
-主程序 `demo/main.py` 和评测 `compare.py` 由队长维护。**只有这 6 个 `.py` 是提交物。**
+**只改自己那一行对应的文件。** `demo/main.py`、`compare.py`、`tests/` 由队长维护。
+
+接口不能改：函数名、参数顺序、返回个数。`tests/test_contracts.py` 里那 5 个测试就是接口说明书。
+
+---
+
+## 每天怎么干活
+
+```powershell
+git switch main && git pull          # ① 先同步
+uv sync                              # ② 别人可能加了依赖
+git switch -c feat/<字母>-<模块>      # ③ 切自己的分支
+
+# ④ 改自己的文件，然后自己验证
+uv run pytest -o addopts= -q         #    接口没坏（必须 19 passed）
+uv run ruff check demo tests tools   #    风格
+uv run python compare.py baseline    #    指标没退步
+
+# ⑤ 提交并推送
+git add demo/xxx.py
+git commit -m "feat(features): 说明改了什么"
+git push -u origin feat/<字母>-<模块>
+```
+
+推完去 GitHub 点 **Compare & pull request** → 创建 → 等 CI 变绿 → 队长合并。
+
+**PR 只是"请求合并"，队长点了 Merge 之后代码才真的进 `main`。**
+
+---
+
+## 三条规则
+
+1. **只改自己的文件。** 要改别人的，先在群里说。
+2. **push 之前 `pytest` 必须绿。** 红了就是接口被弄坏了。
+3. **提交物里不许读 `train/points/`。** 那是评分用的标准答案，读了算作弊；画图、对比人工点一律放 `extras/`。
 
 ---
 
@@ -50,20 +82,19 @@ uv run python compare.py baseline
 
 | 想干什么 | 命令 |
 |---|---|
-| 队长每日例行 | `uv run python tools/leader.py` |
-| 出进度曲线 | `uv run python tools/weekly.py` |
-| 打包提交物 | `uv run python tools/package_submission.py --leader 姓名 --id 学号` |
+| 接口测试 | `uv run pytest -o addopts= -q` |
+| 主线评测（跳过血管分割） | `uv run python compare.py baseline` |
+| 血管分割路线 | `uv run python compare.py vessels` |
 | 环境自查 | `uv run python tools/check_env.py` |
-| 接口测试 | `uv run pytest` |
-| 跑 20 对评测（默认跳过血管分割） | `uv run python compare.py baseline` |
-| 带血管分割的路线 | `uv run python compare.py vessels` |
-| 看全组进度 | `uv run python tools/status.py` |
-| 刷新进度板 | `uv run python tools/status.py --write` |
-| 存档一次成绩 | `uv run python tools/save_result.py baseline --by A --note "改了什么"` |
-| 生成提交文件 | `uv run python demo/main.py demo` |
-| 代码风格 | `uv run ruff check demo tests tools` |
+| 存档一次成绩 | `uv run python tools/save_result.py baseline --by C --note "改了什么"` |
+| 看全组进度 / 刷新看板 | `uv run python tools/status.py`（加 `--write` 写回） |
+| 出进步曲线 | `uv run python tools/weekly.py` |
+| 打包提交物 | `uv run python tools/package_submission.py --leader 姓名 --id 学号` |
+| 输出提交用的控制点与配准图 | `uv run python demo/main.py demo` |
+| 画关键点 / 配准对比图 | `uv run python extras/plot_keypoints.py`、`extras/plot_registration.py S08` |
+| 复现特征点消融表 | `uv run python extras/ablation_features.py --quick` |
 
-> 不要手动激活虚拟环境，不要用 `pip install`。加依赖用 `uv add 包名`，并把 `pyproject.toml` + `uv.lock` 一起提交。
+> 不要手动激活虚拟环境，不要 `pip install`。加依赖用 `uv add 包名`，把 `pyproject.toml` 和 `uv.lock` 一起提交。
 
 ---
 
@@ -73,27 +104,30 @@ uv run python compare.py baseline
 
 | 列 | 含义 |
 |---|---|
-| `inliers` | RANSAC 内点数 |
-| `before_px` | 配准前 10 个人工点的平均距离（不配准的基线） |
-| `after_px` | **配准后**的平均距离，这是主指标，越小越好 |
-| `ssim_before` / `ssim_after` | 绿色通道缩到 512² 的 SSIM |
+| `inliers` | 几何检验通过的内点数 |
+| `before_px` | 不配准时 10 个人工点的平均距离（56.32） |
+| `after_px` | **配准后**的平均距离，主指标，越小越好 |
+| `ssim_before` / `ssim_after` | 绿通道缩到 512² 后的 SSIM |
 
-当前成绩（`results/baseline.csv`）：**20/20，after_px ≈ 1.94，SSIM ≈ 0.88**。
-`results/reference.csv` 保留的是最初版本的成绩（5.01），用来对比进步幅度。
-默认路线（跳过②）目前优于带血管分割的路线（2.06），两条都要跑、都要报。
+`results/reference.csv` 保留最初版本的成绩（5.01），用来对比进步幅度。
+
+**关于极限**：用真值点自拟合单应的下限是 1.4956，我们是 1.8938。
+约 79% 的误差来自标注噪声和单应模型的局限，不是算法不够好。
 
 ---
 
 ## 目录
 
 ```
-demo/            课程提交的 6 个 .py
+demo/            提交的 6 个 .py（main + 五个模块）
 compare.py       20 对评测 → results/
 tests/           接口契约测试（CI 也跑）
 tools/           进度板 / 成绩存档 / 环境自查 / 打包
+extras/          实验与可视化脚本（不属于提交物）
 results/         baseline.csv, vessels.csv, reference.csv, history/
-train/           images(不入库) + points
-docs/            环境配置 + 协作指南
+reports/         各人的实验数据与插图
+train/           images（不入库）+ points（真值，入库）
+docs/            文档（见下方文档地图）
 STATUS.md        进度板
 team.json        谁负责哪个模块
 pyproject.toml   依赖与工具配置（uv）
@@ -101,9 +135,25 @@ pyproject.toml   依赖与工具配置（uv）
 
 ---
 
+## 文档地图
+
+| 你想…… | 看这个 |
+|---|---|
+| 知道这个项目在做什么、五步流程 | [讲解/01-项目总览](docs/讲解/01-项目总览.md) |
+| 搞懂 ③ 特征点这一块 | [讲解/02-我的部分](docs/讲解/02-我的部分.md) |
+| 从零补图像处理基础 | [讲解/03-知识手册](docs/讲解/03-知识手册.md) |
+| 看最终成绩、五模块贡献、风险 | [最终说明](docs/最终说明.md) |
+| 分工、Git 流程、给 AI 的操作指南 | [团队协作](docs/团队协作.md) |
+| 装环境、队长运维、打包提交 | [环境与运维](docs/环境与运维.md) |
+| 历史版本、自检、结果诊断 | [过程记录](docs/过程记录.md) |
+| 让 AI 助手接手写代码 | [AGENTS.md](AGENTS.md) |
+| 现在全组什么进度 | [STATUS.md](STATUS.md) |
+
+---
+
 ## 课程要求（别踩线）
 
-1. 定量测试只交 `demo/` 里 6 个 Python 文件 + 运行说明，输入放 `demo/images`，从根目录跑 `python demo/main.py demo`。
+1. 定量测试只交 `demo/` 里 6 个 Python 文件 + 运行说明；输入放 `demo/images`，从根目录跑 `python demo/main.py demo`。
 2. 输出到 `demo/points/control_points_<id>.txt` 和 `demo/registred_images/<id>_2.<原扩展名>`（`registred` 是课程的拼写，别改）。
 3. **不提交**训练图、模型、标注。
 4. 定量阶段**只用传统算法**；深度学习只用于报告和答辩。

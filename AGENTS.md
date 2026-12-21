@@ -1,6 +1,6 @@
 # AGENTS.md — 这个仓库怎么改（写给 AI 助手）
 
-> 人类先看 [START_HERE.md](START_HERE.md)（3 分钟）。
+> 人类先看 [README.md](README.md)（3 分钟）。
 > **这份文件是给 AI 的**：读完就能动手，不需要再问人。
 
 ---
@@ -25,10 +25,10 @@ preprocess → segment → features → match → register
 | 指标 | 当前值 | 最初版本 |
 |---|---|---|
 | `before_px`（不配准时） | 56.32 | 56.32 |
-| `after_px` | **1.9362** | 5.0068 |
+| `after_px` | **1.8938** | 5.0068 |
 | `ssim_after` | **0.8797** | 0.8695 |
 
-**判据：`after_px` 要低于 1.9362 才算改进。** 完整现状见 [docs/初版说明.md](docs/初版说明.md)。
+**判据：`after_px` 要低于 1.8938 才算改进。** 完整现状见 [docs/最终说明.md](docs/最终说明.md)。
 
 ---
 
@@ -78,7 +78,8 @@ preprocess → segment → features → match → register
 - `skeleton`：二值，与 `gray` 同尺寸，且 `skeleton.sum() <= vessels.sum()`（骨架不可能比血管还多）。
 - 现状：支持 A–J 十种组合（增强 × 清理 × 细化 × 阈值），默认 `C` =
   黑帽（椭圆核 21）+ 连通域清理（≥50 px）+ zhang 细化 + OTSU。
-  ⚠️ 默认方法由环境变量 `RETINA_METHOD` 覆盖，**改默认值会让全组数字变化**。
+  默认方法由模块常量 `DEFAULT_METHOD` 决定（不读环境变量），
+  ⚠️ **改默认值会让全组数字变化**，③ 的分叉点依赖它。
 
 ### ③ `features(gray, mask, original_shape) -> xy, desc`
 
@@ -96,8 +97,8 @@ preprocess → segment → features → match → register
 - 输入是两张图的 `(xy, desc)`。
 - 输出两个 `(M, 2)` 的 `float` 数组，**一一对应**、行数相同、`M >= 4`（少于 4 对估不出单应）。
 - 自己和自己匹配必须全中（见 `test_match_contract`）。
-- 现状：`cv.gemm` 算相关矩阵 → 每行取最大 → 双向一致性检查 + 阈值 0.65 →
-  位移一致性护栏（用最高分的 200 对估主位移，剔除偏移超过 300 px 的匹配）。
+- 现状：分块计算相似度矩阵（每块 256 行，省内存）→ 双向一致 + 阈值 0.65 →
+  全局仿射预筛 → 四象限局部仿射精筛，最多保留 600 对匹配。
 
 ### ⑤ `register(a, b, x, y) -> warped, inliers, H`
 
@@ -113,7 +114,7 @@ preprocess → segment → features → match → register
 
 ```powershell
 uv sync                                  # 装依赖（一次就够）
-uv run pytest                            # 17 个测试（5 契约 + 12 分割），必须全绿
+uv run pytest                            # 19 个测试（5 契约 + 14 分割），必须全绿
 uv run python compare.py baseline        # 20 对评测，产出 results/baseline.csv
 uv run python compare.py vessels         # 换一条路线（用血管骨架约束特征点）
 uv run python tools/check_env.py         # 环境自检
@@ -160,7 +161,7 @@ git push -u origin feat/c-features
 
 ## 6. 改完必须交出的三样东西
 
-1. `uv run pytest` → 全绿（当前 17 passed）
+1. `uv run pytest` → 全绿（当前 19 passed）
 2. `uv run python compare.py baseline` → 贴出 `20 / 20 [...]` 那一行，**并说明 `after_px` 从多少变成多少**
 3. `uv run python tools/save_result.py baseline --by <字母> --note "<一句话>"`
 
@@ -177,7 +178,7 @@ git push -u origin feat/c-features
 | ① 预处理 | 绿通道 + 全局直方图均衡 + 腐蚀 25 掩膜 + 覆盖率兜底 | 光照不均校正（sigma 扫描）；CLAHE 已试过更差，不必再试 |
 | ② 分割 | 黑帽 + 连通域清理 + zhang 细化（默认 C） | Frangi 用分位数阈值重试；Gabor 多方向；保留 A–J 对比表 |
 | ③ 特征点 | SIFT 4000 + 血管分叉点融合 | SURF/ORB 对比；关键点数量与耗时权衡；描述子降维换速度 |
-| ④ 匹配 | 相关矩阵 + 双向 + 位移护栏 | 护栏升级为分块仿射；ratio test 在 SIFT 上已证明无效 |
+| ④ 匹配 | 分块互检 + 全局仿射 + 四象限局部仿射 | ratio test 在 SIFT 上已证明无效，不必再试 |
 | ⑤ 配准 | MAGSAC 阈值 10 | 单应 vs `estimateAffinePartial2D`；迭代精化 |
 
 **关键事实**：GT 控制点几乎都落在血管上（离血管骨架 2–7 px）。所以"把特征点约束到血管上"通常是提升最大的方向——②和③配合得好，`after_px` 会明显下降。
@@ -188,7 +189,7 @@ git push -u origin feat/c-features
 
 - [ ] 只改了自己那一个 `.py`
 - [ ] 函数签名一个字没动
-- [ ] `uv run pytest` 全绿（当前 17 passed）
+- [ ] `uv run pytest` 全绿（当前 19 passed）
 - [ ] `compare.py baseline` 20/20，没有 FAILED
 - [ ] `after_px` 没变差（变好就贴数字）
 - [ ] 没有 import 深度学习库
@@ -215,9 +216,9 @@ git push -u origin feat/c-features
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | `ModuleNotFoundError: cv2` | 没跑 `uv sync` | `uv sync` |
-| `IOException: 文件不存在` | `train/images` 没解压 | 看 `docs/环境配置.md` 第 5 节 |
+| `IOException: 文件不存在` | `train/images` 没解压 | 看 `docs/环境与运维.md` 第 5 节 |
 | `No corners` / `Too few matches` | 你的模块没产出足够结果 | 放宽阈值，但别放宽到 20 对里出现 FAILED |
-| `git push` 卡住 20 秒 | 没开代理 | 开 Clash，见 `docs/环境配置.md` |
+| `git push` 卡住 20 秒 | 没开代理 | 开 Clash，见 `docs/环境与运维.md` |
 | 中文乱码 | 控制台是 GBK | 用 Windows Terminal，或 `chcp 65001` |
 | 不知道别人在干什么 | — | 看 `STATUS.md` |
 
