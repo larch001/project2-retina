@@ -7,15 +7,24 @@ BIFUR_DEDUP = 10      # 分叉点按 10 像素网格去重（原始可达上万�
 BIFUR_SIZE = 6.0      # 分叉点参与描述子计算时的等效关键点直径
 
 
+def _skeleton_of(gray, mask):
+    """取 ② 的骨架；② 出错时返回 None，让本模块退化为纯 SIFT，不拖垮整条流水线。"""
+    try:
+        return segment(gray, mask)[1]
+    except Exception:
+        return None
+
+
 def _bifurcations(gray, mask):
     """从血管骨架上取分叉点（3×3 邻域内至少 3 个邻居的骨架像素）。
 
     骨架噪声多，原始分叉点数可达上万个，按网格去重后才能用。
     """
-    try:
-        _, skeleton = segment(gray, mask)
-    except Exception:                      # ② 出错时退化为纯 SIFT，保证流水线不中断
-        return []
+    skeleton = _skeleton_of(gray, mask)
+    return [] if skeleton is None else _junctions(skeleton)
+
+
+def _junctions(skeleton):
     neighbours = cv.filter2D((skeleton > 0).astype(np.float32), -1, np.ones((3, 3), np.float32))
     ys, xs = np.where((skeleton > 0) & (neighbours >= 4))
     seen, points = set(), []
@@ -37,13 +46,18 @@ def features(gray, mask, original_shape):
 
     注意：分叉点来自 ② 的骨架，所以 ② 的实现会直接影响本模块的指标。
     """
+    return features_with_skeleton(gray, mask, original_shape, _skeleton_of(gray, mask))
+
+
+def features_with_skeleton(gray, mask, original_shape, skeleton):
+    """Reuse the original FOV skeleton. None explicitly selects pure SIFT."""
     sift = cv.SIFT_create(nfeatures=NFEATURES)
     keypoints, desc = sift.detectAndCompute(gray, mask)
     if not keypoints:
         raise ValueError('No keypoints')
     xy = np.float32([k.pt for k in keypoints])
 
-    points = _bifurcations(gray, mask)
+    points = [] if skeleton is None else _junctions(skeleton)
     if points:
         anchors = [cv.KeyPoint(x, y, BIFUR_SIZE) for x, y in points]
         _, extra = sift.compute(gray, anchors)
