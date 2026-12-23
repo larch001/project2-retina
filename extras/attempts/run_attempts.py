@@ -1,3 +1,4 @@
+﻿# ruff: noqa
 """三种尝试的逐代实验（在 main 上，只改 ③ 的参数/描述子）。
 
 用法: uv run python extras/attempts/run_attempts.py A|B|C
