@@ -123,7 +123,7 @@ demo/            提交物：main.py + 五个模块 + images/ points/ registred_
 train/           课程数据：images（不入库）+ points（真值，入库）
 compare.py       我们的评测入口（20 对 TRE + SSIM）→ results/
 tests/           接口契约测试（CI 也跑）
-tools/           进度板 / 成绩存档 / 环境自查 / 打包；tools/official/ 是助教的参考脚本
+tools/           进度板 / 成绩存档 / 环境自查 / 打包；tools/official/ 是附加参考脚本（不在原始压缩包内）
 extras/          实验与可视化脚本（不属于提交物）
 results/         baseline.csv, vessels.csv, reference.csv, history/
 reports/         各人的实验数据与插图
@@ -137,15 +137,25 @@ pyproject.toml   依赖与工具配置（uv）
 
 ## 和助教给的 `project2/` 目录对照
 
-| 助教的结构 | 本仓库的对应物 |
+原始压缩包（完全无改动版）里只有这四样：
+
+```
+project2/
+├── README.md          （数据与提交说明）
+├── demo_S08.png       （训练点位叠图示例）
+├── demo/              （README.md、your_code.ipynb、images/ points/ registred_images/）
+└── train/             （images/ 40 张、points/ 20 个真值文件）
+```
+
+| 助教原始结构 | 本仓库对应物 |
 |---|---|
-| `demo/`（提交这个文件夹） | `demo/`，结构一致，**多了 `README.md` 运行说明** |
-| `demo/images` `demo/points` `demo/registred_images` | 同名目录（内容不入库，只保留空文件夹） |
-| `train/images` `train/points` | 同名（images 不入库） |
-| `run_submission.py`（助教的基线实现） | `tools/official/run_submission.py`，仅作对照 |
-| `evaluate_train.py`（助教的评测） | `compare.py`（我们自己的评测）+ `tools/official/evaluate_train.py` |
-| `check_landmarks.py` | `tools/official/check_landmarks.py` |
-| `执行方案_P2.md` | `docs/助教的执行方案.md` |
+| `demo/`（提交这个文件夹） | `demo/`：6 个 `.py` + `README.md` + 三个空目录（结构与原始包一致） |
+| `train/images`、`train/points` | 同名；**数据已与原始压缩包做 MD5 校验，完全一致**（40 张图 + 20 个真值文件） |
+| `demo_S08.png` | 未入库（示例图） |
+
+> 旧版 `project2/` 文件夹里还出现过 `run_submission.py`、`evaluate_train.py`、`check_landmarks.py`、
+> `执行方案_P2.md` 和 `__pycache__/` —— **这些都不在原始压缩包里**，是后来附加的文件（来源不明）。
+> 我们把它们收在 `tools/official/` 和 `docs/助教的执行方案.md`，**只作参考**，不是助教原始材料，也不参与评测。
 
 **提交时只需打包 `demo/` 文件夹**，命名 `proj2_队长姓名_学号.zip`。
 
@@ -158,7 +168,7 @@ pyproject.toml   依赖与工具配置（uv）
 | 知道这个项目在做什么、五步流程 | [讲解/01-项目总览](docs/讲解/01-项目总览.md) |
 | 搞懂 ③ 特征点这一块 | [讲解/02-我的部分](docs/讲解/02-我的部分.md) |
 | 从零补图像处理基础 | [讲解/03-知识手册](docs/讲解/03-知识手册.md) |
-| 助教给的执行方案（含评分口径分析） | [助教的执行方案](docs/助教的执行方案.md) |
+| 附加资料：执行方案（不在原始压缩包内，含评分口径推测） | [助教的执行方案](docs/助教的执行方案.md) |
 | 数据来源（FIRE）与文献对标 | [数据集来源与对标](docs/数据集来源与对标.md) |
 | 2026-12-23 A/B 更新解读与我的复测 | [更新解读_AB](docs/更新解读_AB_20261223.md) |
 | 每次修改的版本记录（时间线） | [实验记录](docs/实验记录.md) |

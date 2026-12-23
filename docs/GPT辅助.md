@@ -9,8 +9,8 @@
 
 - **课程**：生物医学图像处理 Project 2 —— 眼底图像特征提取与配准。
 - **数据**：20 对（40 张）2912×2912 眼底图，来自公开数据集 FIRE，
-  助教对每对的第二张图施加过扰动（约 1° 旋转、1.5% 缩放、平移）。
-  每对有 10 个人工控制点（GT）。
+  原始压缩包 README 写明保留 FIRE 原始图像和点标注（我们已与原始包做 MD5 校验，一致）。
+  每对有 10 个人工控制点（GT）；正式测试时 `<编号>_2.png` 是变换后的待配准图。
 - **任务**：从图像提取控制点 → 匹配 → 估计单应变换 → 把第二张图配准到第一张。
 - **评分**：控制点平均距离（`after_px`，越小越好）+ 配准图 SSIM（越大越好）。
   课程原话还会"逐点核对你们报的点对是不是真的对上了"。
@@ -71,13 +71,13 @@
 | 三份学习文档（总览/我的部分/知识手册） | `docs/讲解/01-项目总览.md`、`02-我的部分.md`、`03-知识手册.md` |
 | 版本时间线 + 每次修改记录 | `docs/实验记录.md` |
 | A/B 更新解读与复测 | `docs/更新解读_AB_20261223.md` |
-| 助教的执行方案 | `docs/助教的执行方案.md` |
+| 附加资料：执行方案（**不在原始压缩包内**，只作参考） | `docs/助教的执行方案.md` |
 | 数据集来源（FIRE）与对标 | `docs/数据集来源与对标.md` |
 | 每次评估的逐对数据 | `results/history/*.csv`、`results/baseline.csv` |
 | 20 对每一步的结果图 | `reports/pipeline/index.html`（浏览器打开） |
 | ③ 的消融数据 | `reports/C-features-ablation.csv`、`reports/C-features-keypoints.png` |
 | 评估入口 | `compare.py` |
-| 助教给的参考脚本 | `tools/official/run_submission.py`、`evaluate_train.py`、`check_landmarks.py` |
+| 附加参考脚本（不在原始压缩包内，只作对照） | `tools/official/run_submission.py`、`evaluate_train.py`、`check_landmarks.py` |
 
 跑一下就知道现状：
 
@@ -135,7 +135,7 @@ uv run python compare.py baseline         # 20/20, after_px 1.8938
 
 ### 任务 2：鲁棒性评估脚本（旋转 / 缩放 / 亮度）
 
-**目标**：助教的执行方案里有"鲁棒性实验（旋转/缩放/翻转/亮度）"这一项，我们还没做。
+**目标**：附加的执行方案里提到"鲁棒性实验（旋转/缩放/翻转/亮度）"，我们还没做。
 让 GPT 写一个 `extras/robustness_eval.py`：
 
 - 对 20 对图的 moving 图施加已知变换：旋转 ±1°/±3°、缩放 0.98/1.02、亮度 ±20%
