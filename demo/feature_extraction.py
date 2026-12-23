@@ -1,10 +1,20 @@
-﻿import cv2 as cv
+"""③ 特征点：SIFT 关键点 + 血管骨架分叉点（带去重合并）。
+
+流程：
+  1. SIFT 检测（尺度/旋转不变）—— nfeatures 个强响应点
+  2. 骨架分叉/交叉点：3×3 邻域度数 ≥3，按 BIFUR_DEDUP 网格去重
+  3. 与 SIFT 关键点去重：距 SIFT 点 < MERGE_RADIUS 的分叉点丢弃（避免同一位置重复）
+  4. 两路都用 128 维 SIFT 描述子，L2 归一化后合并
+"""
+import cv2 as cv
 import numpy as np
+from scipy.spatial import cKDTree
 from segmentation import segment
 
-NFEATURES = 6000      # SIFT 强响应点的上限
-BIFUR_DEDUP = 6       # 分叉点按 6 像素网格去重（A/C 实验：6 比 10 好）
-BIFUR_SIZE = 6.0      # 分叉点参与描述子计算时的等效关键点直径
+NFEATURES = 6000       # SIFT 强响应点的上限（A 实验：6000 最好）
+BIFUR_DEDUP = 6        # 分叉点按 6 像素网格去重（C 实验：6 比 10/14 好）
+BIFUR_SIZE = 6.0       # 分叉点描述子的等效直径
+MERGE_RADIUS = 4.0     # 与 SIFT 点距离小于此值的分叉点丢弃
 
 
 def _skeleton_of(gray, mask):
@@ -15,18 +25,11 @@ def _skeleton_of(gray, mask):
         return None
 
 
-def _bifurcations(gray, mask):
-    """从血管骨架上取分叉点（3×3 邻域内至少 3 个邻居的骨架像素）。
-
-    骨架噪声多，原始分叉点数可达上万个，按网格去重后才能用。
-    """
-    skeleton = _skeleton_of(gray, mask)
-    return [] if skeleton is None else _junctions(skeleton)
-
-
 def _junctions(skeleton):
-    neighbours = cv.filter2D((skeleton > 0).astype(np.float32), -1, np.ones((3, 3), np.float32))
-    ys, xs = np.where((skeleton > 0) & (neighbours >= 4))
+    """骨架上 3×3 邻域度数 ≥3 的像素（分叉/交叉），按 BIFUR_DEDUP 网格去重。"""
+    sk = (skeleton > 0).astype(np.float32)
+    neighbours = cv.filter2D(sk, -1, np.ones((3, 3), np.float32))
+    ys, xs = np.where((sk > 0) & (neighbours >= 4))
     seen, points = set(), []
     for x, y in zip(xs, ys):
         cell = (int(x) // BIFUR_DEDUP, int(y) // BIFUR_DEDUP)
@@ -36,21 +39,26 @@ def _junctions(skeleton):
     return points
 
 
+def _bifurcations(gray, mask):
+    skeleton = _skeleton_of(gray, mask)
+    return [] if skeleton is None else _junctions(skeleton)
+
+
+def _merge_near(xy, points, radius):
+    """去掉离已有 SIFT 关键点太近的分叉点（避免同一位置报两次）。"""
+    if not points or len(xy) == 0:
+        return points
+    tree = cKDTree(xy)
+    return [p for p in points if tree.query(p)[0] >= radius]
+
+
 def features(gray, mask, original_shape):
-    """SIFT 关键点 + 血管分叉点，统一用 128 维 SIFT 描述子表示。
-
-    两路关键点互补：
-      - SIFT 在全图找尺度/旋转稳定的结构，负责纹理和血管走向
-      - 分叉点直接落在血管交汇处，而 GT 控制点几乎都在血管上
-    实测（20 对）：纯 SIFT 4000 点 after_px 2.0669，并入分叉点后 1.9362。
-
-    注意：分叉点来自 ② 的骨架，所以 ② 的实现会直接影响本模块的指标。
-    """
+    """SIFT 关键点 + 血管分叉点，统一用 128 维 SIFT 描述子表示。"""
     return features_with_skeleton(gray, mask, original_shape, _skeleton_of(gray, mask))
 
 
 def features_with_skeleton(gray, mask, original_shape, skeleton):
-    """Reuse the original FOV skeleton. None explicitly selects pure SIFT."""
+    """SIFT + 骨架分叉点：去重合并后统一用 SIFT 描述子。"""
     sift = cv.SIFT_create(nfeatures=NFEATURES)
     keypoints, desc = sift.detectAndCompute(gray, mask)
     if not keypoints:
@@ -58,6 +66,7 @@ def features_with_skeleton(gray, mask, original_shape, skeleton):
     xy = np.float32([k.pt for k in keypoints])
 
     points = [] if skeleton is None else _junctions(skeleton)
+    points = _merge_near(xy, points, MERGE_RADIUS)
     if points:
         anchors = [cv.KeyPoint(x, y, BIFUR_SIZE) for x, y in points]
         _, extra = sift.compute(gray, anchors)
@@ -75,4 +84,3 @@ def features_with_skeleton(gray, mask, original_shape, skeleton):
     desc = desc.astype(np.float32)
     desc /= np.linalg.norm(desc, axis=1, keepdims=True) + 1e-8
     return xy, desc
-

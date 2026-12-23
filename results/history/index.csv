@@ -7,3 +7,4 @@ time,mode,by,pairs,after_px,ssim_after,note,file
 20261223_1416,baseline,B,20,1.894,0.8795,Keep C default; add opt-in B20 segmentation,20261223_1416_baseline_B.csv
 20261223_2155,baseline,C,20,1.894,0.8795,output control points auto 20-50 (v6),20261223_2155_baseline_C.csv
 20261223_2256,baseline,C,20,1.859,0.8794,v7: NFEATURES 6000 + BIFUR_DEDUP 6 (attempt A/C best),20261223_2256_baseline_C.csv
+20261223_2355,baseline,C,20,1.840,0.8794,v8: junction-SIFT dedup merge (MERGE_RADIUS 4),20261223_2355_baseline_C.csv
