@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset=utf-8><title>三种尝试</title><style>body{font-family:sans-serif;margin:24px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}img{max-width:1100px;width:100%}</style></head><body><h1>三种尝试（一代一代）</h1>
+<h2>尝试 A：SIFT 点数（4000/5000/6000/8000）</h2><table><tr><th>generation</th><th>after_px</th></tr>
+<tr><td>gen0_4000</td><td>1.8938</td></tr>
+<tr><td>gen1_5000</td><td>1.8946</td></tr>
+<tr><td>gen2_6000</td><td>1.882</td></tr>
+<tr><td>gen3_8000</td><td>1.889</td></tr>
+</table>
+<p><img src="A_nfeatures/curve.png"></p>
+<p><img src="A_nfeatures/per_pair.png"></p>
+<h2>尝试 B：描述子（SIFT 6000 vs RootSIFT 6000）</h2><table><tr><th>generation</th><th>after_px</th></tr>
+<tr><td>gen0_sift6000</td><td>1.882</td></tr>
+<tr><td>gen1_rootsift6000</td><td>1.9348</td></tr>
+</table>
+<p><img src="B_descriptor/curve.png"></p>
+<p><img src="B_descriptor/per_pair.png"></p>
+<h2>尝试 C：分叉点参数（size 10 / dedup 6 / dedup 14）</h2><table><tr><th>generation</th><th>after_px</th></tr>
+<tr><td>gen0_6000_base</td><td>1.882</td></tr>
+<tr><td>gen1_size10</td><td>1.9861</td></tr>
+<tr><td>gen2_dedup6</td><td>1.8592</td></tr>
+<tr><td>gen3_dedup14</td><td>2.0442</td></tr>
+</table>
+<p><img src="C_bifurcation/curve.png"></p>
+<p><img src="C_bifurcation/per_pair.png"></p>
+</body></html>

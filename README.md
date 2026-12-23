@@ -174,6 +174,7 @@ project2/
 | 每次修改的版本记录（时间线） | [实验记录](docs/实验记录.md) |
 | 交给外部 GPT 的任务说明 | [GPT 辅助](docs/GPT辅助.md) |
 | 20 对每一步的结果图 | `reports/pipeline/index.html`（浏览器打开） |
+| 三种尝试（逐代曲线与逐对变化图） | `reports/attempts/index.html`（浏览器打开） |
 | 看最终成绩、五模块贡献、风险 | [最终说明](docs/最终说明.md) |
 | 分工、Git 流程、给 AI 的操作指南 | [团队协作](docs/团队协作.md) |
 | 装环境、队长运维、打包提交 | [环境与运维](docs/环境与运维.md) |

@@ -1,9 +1,9 @@
-import cv2 as cv
+﻿import cv2 as cv
 import numpy as np
 from segmentation import segment
 
-NFEATURES = 4000      # SIFT 强响应点的上限
-BIFUR_DEDUP = 10      # 分叉点按 10 像素网格去重（原始可达上万个）
+NFEATURES = 6000      # SIFT 强响应点的上限
+BIFUR_DEDUP = 6       # 分叉点按 6 像素网格去重（A/C 实验：6 比 10 好）
 BIFUR_SIZE = 6.0      # 分叉点参与描述子计算时的等效关键点直径
 
 
@@ -75,3 +75,4 @@ def features_with_skeleton(gray, mask, original_shape, skeleton):
     desc = desc.astype(np.float32)
     desc /= np.linalg.norm(desc, axis=1, keepdims=True) + 1e-8
     return xy, desc
+
