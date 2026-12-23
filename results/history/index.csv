@@ -4,3 +4,4 @@ time,mode,by,pairs,after_px,ssim_after,note,file
 20261219_1702,baseline,C,20,1.936,0.8797,SIFT4000 + vessel bifurcation fusion,20261219_1702_baseline_C.csv
 20261221_1120,baseline,D,20,1.897,0.8795,"Regional affine matching, 20/20, pooled inlier rate 93.91%",20261221_1120_baseline_D.csv
 20261221_1120,vessels,D,20,1.927,0.8795,"Regional affine matching, 20/20, pooled inlier rate 93.70%",20261221_1120_vessels_D.csv
+20261223_1416,baseline,B,20,1.894,0.8795,Keep C default; add opt-in B20 segmentation,20261223_1416_baseline_B.csv
