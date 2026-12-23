@@ -4,8 +4,8 @@
 标题写：各几张点 + 匹配是否成功 + after_px（若成功）。
 输出 reports/v9/<pair>_points.jpg、summary.csv。
 """
-import sys
 import csv
+import sys
 from pathlib import Path
 
 import cv2 as cv
@@ -47,7 +47,7 @@ def main_entry():
             status = f"FAILED ({type(exc).__name__})"
 
         fig, axes = plt.subplots(1, 2, figsize=(16, 8))
-        for ax, img, xy, tag in ((axes[0], ga, xa, "image_1 (fixed)"), (axes[1], gb, xb, f"image_2 (moving)")):
+        for ax, img, xy, tag in ((axes[0], ga, xa, "image_1 (fixed)"), (axes[1], gb, xb, "image_2 (moving)")):
             ax.imshow(img, cmap="gray", vmin=0, vmax=255)
             ax.scatter(xy[:, 0] * SCALE, xy[:, 1] * SCALE, s=90, facecolors="none",
                        edgecolors="yellow", linewidths=1.6)

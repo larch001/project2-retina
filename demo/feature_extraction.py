@@ -11,7 +11,6 @@
 """
 import cv2 as cv
 import numpy as np
-
 from segmentation import segment
 
 MIN_POINTS = 15       # 每张图至少挑这么多
