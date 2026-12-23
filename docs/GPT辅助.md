@@ -74,7 +74,8 @@
 | 附加资料：执行方案（**不在原始压缩包内**，只作参考） | `docs/助教的执行方案.md` |
 | 数据集来源（FIRE）与对标 | `docs/数据集来源与对标.md` |
 | 每次评估的逐对数据 | `results/history/*.csv`、`results/baseline.csv` |
-| 20 对每一步的结果图 | `reports/pipeline/index.html`（浏览器打开） |
+| 20 对每一步的结果图 | `reports/pipeline/<pair>/`（jpg，直接打开） |
+| 各版本 20 对点图 | `reports/versions/<版本>/`（jpg） |
 | ③ 的消融数据 | `reports/C-features-ablation.csv`、`reports/C-features-keypoints.png` |
 | 评估入口 | `compare.py` |
 | 附加参考脚本（不在原始压缩包内，只作对照） | `tools/official/run_submission.py`、`evaluate_train.py`、`check_landmarks.py` |
