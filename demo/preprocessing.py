@@ -35,6 +35,36 @@ def _field_of_view(green):
 
 
 def preprocess(image):
-    """Return the equalized green channel and a binary 0/1 FOV at 1200×1200."""
+    """Return blended grayscale enhancement and a binary 0/1 FOV at 1200×1200."""
+    return preprocess_illumination_corrected(image)
+
+
+def preprocess_illumination_corrected(image, *, blend=0.55):
+    """Return local enhancement (1.0) or its blend with the original gray image."""
+    if not 0.0 <= blend <= 1.0:
+        raise ValueError("blend must be in [0, 1]")
     green = cv.resize(image[:, :, 1], WORK_SIZE, interpolation=cv.INTER_AREA)
-    return cv.equalizeHist(green), _field_of_view(green)
+    mask = _field_of_view(green)
+    low, high, _, _ = cv.minMaxLoc(green)
+    # Keep uniform inputs flat so the geometric FOV creates no false vessels.
+    if low == high:
+        return green, mask
+    valid = mask != 0
+
+    sigma = 60.0
+    weights = valid.astype(np.float32)
+    support = cv.GaussianBlur(weights, (0, 0), sigma)
+    weighted = cv.GaussianBlur(green.astype(np.float32) * weights, (0, 0), sigma)
+    background = weighted / np.maximum(support, 1e-6)
+
+    midpoint = np.median(background[valid])
+    corrected = green + np.clip(midpoint - background, -72, 72)
+    # Keep black corners out of local histogram equalization.
+    corrected[~valid] = midpoint
+    corrected = np.clip(np.rint(corrected), 0, 255).astype(np.uint8)
+
+    gray = cv.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(corrected)
+    gray[~valid] = 0
+    if blend < 1.0:
+        gray = cv.addWeighted(cv.equalizeHist(green), 1.0 - blend, gray, blend, 0)
+    return gray, mask
