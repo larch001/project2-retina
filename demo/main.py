@@ -47,8 +47,8 @@ def process(a, b, use_vessels=False):
 def spread_points(points, k):
     """从内点里挑 k 个空间上摊得最开的点（最远点采样）。
 
-    内点可能几百个，全写进 control_points_*.txt 会和训练格式（10 行）不一致。
-    挑 10 个分布均匀的点，既对齐训练格式，又让单应矩阵的数值条件更好。
+    内点可能几百个，全写进 control_points_*.txt 太多，需要挑一部分。
+    挑 k 个分布均匀的点，让输出的控制点在画面上覆盖得开。
     k <= 0 表示全要。
     """
     if k <= 0 or len(points) <= k:
@@ -65,25 +65,36 @@ def spread_points(points, k):
     return points[np.sort(np.array(picked))]
 
 
-def select_points(points, H, k):
-    """从内点里挑 k 个"最可靠 + 分布均匀"的点写进控制点文件。
+MIN_POINTS = 20       # 每个 pair 自动输出的最少控制点
+MAX_POINTS = 50       # 每个 pair 自动输出的最多控制点
+RELIABLE_PX = 1.0     # 重投影误差小于这个值算"可靠点"
+
+
+def select_points(points, H, k=None):
+    """从内点里挑控制点写进 control_points 文件。
 
     课程会**逐点核对**我们报的每一对点是否真的对应，所以点的可靠性比数量重要。
-    两步：
+    k=None 时按可靠点数自动决定（20–50 个不等）：
+      - 先用当前 H 把 moving 点投影过去，算每个内点的重投影误差；
+      - 误差 < RELIABLE_PX 的算可靠点，输出点数 = clip(可靠点数, 20, 50)。
+    挑选两步：
       1. 先用当前 H 把 moving 点投影过去，取重投影误差最小的若干点当候选池；
-      2. 在候选池里做最远点采样，保证 10 个点不扎堆在一处。
+      2. 在候选池里做最远点采样，保证点不扎堆在一处。
 
     实测（20 对）：只挑最分散的点，配对误差 4.10 px；按本方法挑，1.22 px。
     """
-    if k <= 0 or len(points) <= k:
-        return points
     projected = cv.perspectiveTransform(points[:, 2:4][:, None, :].copy(), H)[:, 0]
     residual = np.linalg.norm(projected - points[:, :2], axis=1)
+    if k is None:
+        reliable = int((residual < RELIABLE_PX).sum())
+        k = min(len(points), max(MIN_POINTS, min(MAX_POINTS, reliable)))
+    if k <= 0 or len(points) <= k:
+        return points
     pool = points[np.argsort(residual)[:max(k * 6, k)]]
     return spread_points(pool, k)
 
 
-def run(root, use_vessels=False, max_points=10):
+def run(root, use_vessels=False, max_points=None):
     for name in ['points', 'registred_images']:
         (root / name).mkdir(exist_ok=True)
     existing = list((root / 'points').glob('control_points_*.txt'))
@@ -111,8 +122,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('root', type=Path, nargs='?', default=Path('.'))
     parser.add_argument('--vessels', action='store_true')
-    parser.add_argument('--max-points', type=int, default=10,
-                        help='每个 pair 输出几个控制点；0 = 全部内点（默认 10，和训练集一致）')
+    parser.add_argument('--max-points', type=int, default=None,
+                        help='每个 pair 输出几个控制点；不填 = 自动 20-50 个；0 = 全部内点')
     args = parser.parse_args()
     for key, _, _, _, pts, _ in run(args.root, args.vessels, args.max_points):
         print(key, len(pts))

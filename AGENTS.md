@@ -128,6 +128,7 @@ mkdir demo\images -Force
 copy train\images\S08_1.jpg demo\images\
 copy train\images\S08_2.jpg demo\images\
 uv run python demo/main.py demo          # 输出到 demo/points/ 和 demo/registred_images/
+                                          # 每对控制点默认自动输出 20-50 个（按可靠点数决定）
 uv run python demo/main.py demo --max-points 0   # 要全部内点时
 ```
 
