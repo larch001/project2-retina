@@ -175,6 +175,8 @@ project2/
 | 交给外部 GPT 的任务说明 | [GPT 辅助](docs/GPT辅助.md) |
 | 20 对每一步的结果图 | `reports/pipeline/index.html`（浏览器打开） |
 | 三种尝试（逐代曲线与逐对变化图） | `reports/attempts/index.html`（浏览器打开） |
+| 每种尝试每一代提取出的点（画在图上） | `reports/attempts_points/index.html`（浏览器打开） |
+| 当前配置 20 对的点图 | `reports/points_v7/` |
 | 看最终成绩、五模块贡献、风险 | [最终说明](docs/最终说明.md) |
 | 分工、Git 流程、给 AI 的操作指南 | [团队协作](docs/团队协作.md) |
 | 装环境、队长运维、打包提交 | [环境与运维](docs/环境与运维.md) |
