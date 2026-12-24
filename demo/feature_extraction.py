@@ -1,16 +1,11 @@
-"""③ 特征点：只用 ② 的血管骨架，只取“真正的交叉点”。
+"""③ 特征点：只用 ② 的 B20 血管骨架，取全部交叉点 + 特殊点。
 
-v12：在 v11 的基础上收紧“交叉点”的判定。
-  v11 的候选只是「邻域度数≥3 的骨架像素」，但 ② 的骨架在交汇处是粘连的粗团，
-  局部环上数分支会得到 2–12 条，并不是干净的交叉点。
-  v12 改为：
-  1. ② 的 skeleton → 度数≥3 的像素 → 膨胀成簇
-  2. 每簇的**质心吸附到最近的骨架像素**当候选点
-  3. 以候选点为圆心、半径 8 的环上数骨架连通段数（arms）
-     → 只保留 arms==3（Y 型分叉）或 arms==4（X 型交叉）的“真交叉点”
-  4. 打分 = arms + 0.25 × 粗细（distanceTransform）
-  5. 4×4 网格覆盖 → 按分数补到 35 个（最小间距 28px）
-  6. 描述子：SIFT 128 维（主方向对齐，L2 归一化）
+v19（2026-12-24）：
+  1. ② 的 skeleton → 度数≥3 的像素 → 膨胀成簇 → 质心吸附到最近的骨架像素
+  2. 半径 8 的环上数骨架连通段数（arms）；保留 arms==3（Y 分叉）或 4（X 交叉）
+  3. quality = 0.4·粗细 + 0.4·多半径稳定性(6/8/10/15) + 0.2·灰度对比度
+  4. **不再限 35 个**：全部交叉点都输出；再加上“特殊点”（较粗的骨架端点）
+  5. 描述子：SIFT 128 维（主方向对齐，L2 归一化）
 """
 import cv2 as cv
 import numpy as np
@@ -219,7 +214,7 @@ def _orientations(gray, points):
 
 
 def features(gray, mask, original_shape):
-    """② 的 B20 骨架 → 只取真交叉点（15–35 个）→ SIFT 描述子。"""
+    """② 的 B20 骨架 → 全部交叉点 + 较粗端点 → SIFT 描述子。"""
     try:
         vessels, skeleton = segment(gray, mask, "B20")   # 用 B 优化的 B20：骨架干净、毛刺少
     except TypeError:
@@ -251,7 +246,12 @@ def features_with_skeleton(gray, mask, original_shape, skeleton, vessels=None):
         cand = _junction_points(gray, skeleton, vessels, strict=False)   # 兜底：放宽成度数≥3
         cand = _interior(cand, mask)
     other = _other_candidates(skeleton, vessels, mask)
-    points = _select(cand, gray.shape, other=other) if cand else []
+    # v19: 不再只留 35 个。所有检测到的交叉点都输出，再加上特殊点（较粗的骨架端点）。
+    #      后面的 ④ 匹配会筛掉对不上的点，所以候选要多留。
+    cand_sorted = sorted(cand, key=lambda t: (-t[0], t[1], t[2]))
+    other_sorted = sorted(other, key=lambda t: (-t[0], t[1], t[2]))
+    points = [(float(x), float(y)) for _, x, y in cand_sorted]
+    points += [(float(x), float(y)) for _, x, y in other_sorted]
     if not points:
         # 最后兜底：SIFT 20 强点（随机合成图的测试会走到这里）
         keypoints, desc = cv.SIFT_create(nfeatures=20).detectAndCompute(gray, mask)

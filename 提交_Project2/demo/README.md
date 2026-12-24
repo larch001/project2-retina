@@ -1,0 +1,48 @@
+# Project 2 提交物（demo/）
+
+本文件夹是课程提交的代码：6 个 `.py`（`main.py` + 五个模块）和本 README。
+`images/`（输入）、`points/`（输出控制点）、`registred_images/`（输出配准图）按助教说明保留为空目录。
+
+## 环境
+
+- Python 3.13
+- numpy >= 1.26，opencv-python >= 4.9（SIFT、USAC_MAGSAC），scikit-image >= 0.22（骨架细化、SSIM）
+
+```powershell
+pip install "numpy>=1.26" "opencv-python>=4.9" "scikit-image>=0.22"
+# 在本仓库里也可以： uv sync
+```
+
+## 运行
+
+```powershell
+# 在 demo/ 的上一级目录执行（demo 是输入/输出根目录）
+python demo/main.py demo
+# 或进入 demo/ 后： python main.py .
+```
+
+- 输入：`demo/images/` 下所有 `<编号>_1.<ext>` 与配对的 `<编号>_2.<ext>`（按文件名 `_1`/`_2` 配对）
+- 输出：`demo/points/control_points_<编号>.txt`、`demo/registred_images/<编号>_2.<ext>`
+- 可选参数：`--max-points N`（不填 = 自动 20–50 个控制点；`0` = 全部内点）、`--vessels`（血管约束特征路线）
+- 只跑一对：把那一对图复制进 `demo/images/` 再执行
+
+## 输出格式
+
+`points/control_points_<编号>.txt`：无表头、空白分隔、4 列
+（`x_fixed y_fixed x_moving y_moving`，原图坐标，x 向右 y 向下）；每对 20–50 行。
+`registred_images/<编号>_2.<ext>`：把 `_2` 配准到 `_1` 的图，尺寸与 `_1` 相同。
+
+## 当前实现（2026-12-24，v19）
+
+- ① `preprocessing.py`：绿通道 → 1200×1200 → 视场掩膜 → 光照校正
+  `preprocess_illumination_corrected(blend=0.55)`（掩膜内高斯 σ60 背景校正 + CLAHE 2.0/8×8，与直方图均衡 55/45 融合）
+- ② `segmentation.py`：默认 C，同时提供 B20；③ 显式调用 `segment(gray, mask, "B20")`
+- ③ `feature_extraction.py`：从 B20 骨架取点 —— **全部交叉点**（X 型 4 臂 / Y 型 3 臂） +
+  **特殊点**（较粗的骨架端点）；每个点的 quality = 粗细 + 多半径稳定性 + 对比度；
+  128 维 SIFT 描述子（L2 归一化）；每图约 170 个点（不再限制 35 个）
+- ④ `matching.py`：互检 + 全局/局部仿射几何筛选
+- ⑤ `registration.py`：USAC_MAGSAC 估计单应变换
+
+## 实测（训练集 20 对）
+
+20 / 20 成功，`after_px` 平均 **3.4472 px**，SSIM 0.87485，平均内点 37.3。
