@@ -22,10 +22,11 @@ MAX_POINTS = 35
 DESC_SIZE = 16.0
 ORIENT_RADIUS = 10
 ORIENT_BINS = 36
-GRID = 4
+GRID = 5
 MIN_SEP = 28.0
 ARM_RADIUS = 8
 BORDER_MARGIN = 40     # 离 FOV 边界 <40px 的候选丢弃（② 的骨架在周边有一圈毛刺）
+OTHER_POINTS = 5       # 每张图最多带几个“其它明显点”（骨架端点里较粗的）
 
 
 def _skeleton_of(gray, mask):
@@ -81,29 +82,84 @@ def _junction_points(skeleton, vessels=None, strict=True):
     return out
 
 
-def _select(cand, shape, lo=MIN_POINTS, hi=MAX_POINTS, sep=MIN_SEP):
+def _other_candidates(skeleton, vessels, mask):
+    """辅助点：骨架端点里“较粗”的那些（尖尖的血管末梢），只用来补网格里的空位。
+
+    返回 [(score, x, y)]。分数刻意低于交叉点，网格里已有交叉点时不会替换。
+    """
+    sk = (skeleton > 0).astype(np.uint8)
+    if not sk.any() or vessels is None or mask is None:
+        return []
+    nb = np.rint(cv.filter2D(sk.astype(np.float32), -1, np.ones((3, 3), np.float32))).astype(np.int32) - sk
+    dt = cv.distanceTransform((vessels > 0).astype(np.uint8), cv.DIST_L2, 5)
+    dist = cv.distanceTransform((mask > 0).astype(np.uint8), cv.DIST_L2, 5)
+    ys, xs = np.where((sk > 0) & (nb == 1))
+    out = []
+    for x, y in zip(xs, ys):
+        if dist[y, x] < BORDER_MARGIN or dt[y, x] < 1.5:
+            continue
+        out.append((1.0 + 0.25 * float(dt[y, x]), float(x), float(y)))
+    return out
+
+
+def _select(cand, shape, lo=MIN_POINTS, hi=MAX_POINTS, sep=MIN_SEP, other=None):
+    """选点：5×5 网格每格最高的一个 → 剩下的用最远点采样（farthest point）补到 hi 个。
+
+    之前（v14）是"每格一个 + 按分数补"，会沿着同一条分支扎堆、中间空白。
+    现在补点用最远点采样：每次选离已有点最远的候选，整幅图铺得开。
+    """
     cand = sorted(cand, key=lambda t: (-t[0], t[1], t[2]))
+    other = sorted(other or [], key=lambda t: (-t[0], t[1], t[2]))
     h, w = shape[:2]
-    chosen = []
+    chosen, used = [], set()
     for gy in range(GRID):
         for gx in range(GRID):
             x0, x1 = gx * w / GRID, (gx + 1) * w / GRID
             y0, y1 = gy * h / GRID, (gy + 1) * h / GRID
-            for _, x, y in cand:
-                if x0 <= x < x1 and y0 <= y < y1:
+            for k, (_, x, y) in enumerate(cand):
+                if (x0 <= x < x1 and y0 <= y < y1
+                        and all((x - u) ** 2 + (y - v) ** 2 >= sep ** 2 for u, v in chosen)):
                     chosen.append((x, y))
+                    used.add(k)
                     break
-    for _, x, y in cand:
-        if len(chosen) >= hi:
-            break
-        if all((x - u) ** 2 + (y - v) ** 2 >= sep ** 2 for u, v in chosen):
-            chosen.append((x, y))
-    if len(chosen) < lo:
-        for _, x, y in cand:
-            if len(chosen) >= lo:
+            else:
+                # 这一格没有交叉点 → 用一个“明显的点”补位
+                for _, x, y in other:
+                    if x0 <= x < x1 and y0 <= y < y1 and all(
+                            (x - u) ** 2 + (y - v) ** 2 >= sep ** 2 for u, v in chosen):
+                        chosen.append((x, y))
+                        break
+    # 最远点采样补足交叉点（留出 OTHER_POINTS 个名额给“其它明显点”）
+    budget = hi - (min(OTHER_POINTS, len(other)) if other else 0)
+    if chosen:
+        pts = np.float32([[x, y] for _, x, y in cand])
+        dist = np.min(np.linalg.norm(pts[:, None] - np.float32(chosen)[None], axis=2), axis=1)
+        dist[list(used)] = -1
+        while len(chosen) < budget:
+            k = int(np.argmax(dist))
+            if dist[k] < sep / 2:      # 实在没地方可放就停
                 break
-            if all((x - u) ** 2 + (y - v) ** 2 >= (sep / 2) ** 2 for u, v in chosen):
-                chosen.append((x, y))
+            x, y = cand[k][1], cand[k][2]
+            chosen.append((x, y))
+            used.add(k)
+            dist = np.minimum(dist, np.linalg.norm(pts - pts[k], axis=1))
+            dist[list(used)] = -1
+    # 再加几个“其它明显点”：骨架端点里较粗的（每次取离已有点最远的那个）
+    used_other = set()
+    for _ in range(OTHER_POINTS):
+        if len(chosen) >= hi or not other:
+            break
+        best, best_d = -1, -1.0
+        for j, (_, x, y) in enumerate(other):
+            if j in used_other:
+                continue
+            d = min(((x - u) ** 2 + (y - v) ** 2) ** 0.5 for u, v in chosen) if chosen else 1e9
+            if d > best_d:
+                best, best_d = j, d
+        if best < 0 or best_d < sep:
+            break
+        used_other.add(best)
+        chosen.append((other[best][1], other[best][2]))
     return chosen
 
 
@@ -169,7 +225,8 @@ def features_with_skeleton(gray, mask, original_shape, skeleton, vessels=None):
     if not cand:
         cand = _junction_points(skeleton, vessels, strict=False)   # 兜底：放宽成度数≥3
         cand = _interior(cand, mask)
-    points = _select(cand, gray.shape) if cand else []
+    other = _other_candidates(skeleton, vessels, mask)
+    points = _select(cand, gray.shape, other=other) if cand else []
     if not points:
         # 最后兜底：SIFT 20 强点（随机合成图的测试会走到这里）
         keypoints, desc = cv.SIFT_create(nfeatures=20).detectAndCompute(gray, mask)
