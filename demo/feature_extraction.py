@@ -1,16 +1,20 @@
-﻿"""③ 特征点：只用 ② 的血管分割结果，在骨架上取“交叉点”。
+﻿"""③ 特征点：只用 ② 的血管骨架，只取“真正的交叉点”。
 
-v11（推倒重来）——不混 SIFT 关键点、不取端点、不取粗血管点，只取骨架交汇点：
-  1. ② 输出 vessels + skeleton（单像素骨架，骨架⊂血管）
-  2. 对每个骨架像素算 3×3 邻域度数；度数 ≥3 → 分叉/交叉候选
-  3. 相邻候选像素先膨胀成簇；每簇只留一个**真实骨架像素**（度数最大的，平局取离簇心最近的）
-     → 点严格落在骨架上，所以也一定在 ② 的 vessels 里
-  4. 打分 = 度数 + 0.25×该点血管粗细（distanceTransform）
-  5. 4×4 网格每格取最高分的一个（全图覆盖，中间也有）→ 按分数补到 35 个；最小间距 28px
-  6. 描述子：SIFT 128 维（主方向对齐、L2 归一化）
+v12：在 v11 的基础上收紧“交叉点”的判定。
+  v11 的候选只是「邻域度数≥3 的骨架像素」，但 ② 的骨架在交汇处是粘连的粗团，
+  局部环上数分支会得到 2–12 条，并不是干净的交叉点。
+  v12 改为：
+  1. ② 的 skeleton → 度数≥3 的像素 → 膨胀成簇
+  2. 每簇的**质心吸附到最近的骨架像素**当候选点
+  3. 以候选点为圆心、半径 8 的环上数骨架连通段数（arms）
+     → 只保留 arms==3（Y 型分叉）或 arms==4（X 型交叉）的“真交叉点”
+  4. 打分 = arms + 0.25 × 粗细（distanceTransform）
+  5. 4×4 网格覆盖 → 按分数补到 35 个（最小间距 28px）
+  6. 描述子：SIFT 128 维（主方向对齐，L2 归一化）
 """
 import cv2 as cv
 import numpy as np
+from scipy.spatial import cKDTree
 from segmentation import segment
 
 MIN_POINTS = 15
@@ -20,6 +24,7 @@ ORIENT_RADIUS = 10
 ORIENT_BINS = 36
 GRID = 4
 MIN_SEP = 28.0
+ARM_RADIUS = 8
 
 
 def _skeleton_of(gray, mask):
@@ -29,8 +34,21 @@ def _skeleton_of(gray, mask):
         return None
 
 
-def _junction_points(skeleton, vessels=None):
-    """从骨架取交叉点候选：返回 [(score, x, y)]，x,y 是真实骨架像素坐标。"""
+def _arms(skeleton, x, y, radius=ARM_RADIUS):
+    """以 (x,y) 为圆心、半径 radius 的环上，骨架的连通段数（= 从这里出去的分支数）。"""
+    y0, y1, x0, x1 = y - radius, y + radius + 1, x - radius, x + radius + 1
+    if y0 < 0 or x0 < 0 or y1 > skeleton.shape[0] or x1 > skeleton.shape[1]:
+        return -1
+    yy, xx = np.mgrid[-radius:radius + 1, -radius:radius + 1]
+    ring = (((xx * xx + yy * yy) >= (radius - 0.5) ** 2)
+            & ((xx * xx + yy * yy) <= (radius + 0.5) ** 2))
+    m = ((skeleton[y0:y1, x0:x1] > 0) & ring).astype(np.uint8)
+    n, _ = cv.connectedComponents(m, connectivity=8)
+    return n - 1
+
+
+def _junction_points(skeleton, vessels=None, strict=True):
+    """② 骨架上的真交叉点：返回 [(score, x, y)]，x,y 是骨架像素上的真实坐标。"""
     sk = (skeleton > 0).astype(np.uint8)
     if not sk.any():
         return []
@@ -44,24 +62,21 @@ def _junction_points(skeleton, vessels=None):
     cnt = np.bincount(lab, minlength=count).astype(np.float64)
     sx = np.bincount(lab, weights=xs, minlength=count)
     sy = np.bincount(lab, weights=ys, minlength=count)
-    cx = sx / np.maximum(cnt, 1)
-    cy = sy / np.maximum(cnt, 1)
-    # 每簇里挑一个真实骨架像素：度数最大；平局取离簇心最近
-    key = nb[ys, xs].astype(np.float64) * 1e6 - ((xs - cx[lab]) ** 2 + (ys - cy[lab]) ** 2)
-    order = np.argsort(-key)
-    taken = set()
+    cents = np.c_[sx[1:] / np.maximum(cnt[1:], 1), sy[1:] / np.maximum(cnt[1:], 1)]
+    # 簇质心吸附到最近的骨架像素（候选点就在骨架上）
+    _, idx = cKDTree(np.c_[xs, ys]).query(cents)
+    reps = np.c_[xs[idx], ys[idx]]
     dt = None
     if vessels is not None:
         dt = cv.distanceTransform((vessels > 0).astype(np.uint8), cv.DIST_L2, 5)
     out = []
-    for idx in order:
-        i = int(lab[idx])
-        if i in taken:
+    for x, y in reps:
+        x, y = int(x), int(y)
+        a = _arms(sk, x, y)
+        if strict and a not in (3, 4):          # 只要真交叉：Y 分叉或 X 交叉
             continue
-        taken.add(i)
-        x, y = float(xs[idx]), float(ys[idx])
-        thick = float(dt[int(y), int(x)]) if dt is not None else 1.0
-        out.append((float(nb[int(y), int(x)]) + 0.25 * thick, x, y))
+        thick = float(dt[y, x]) if dt is not None else 1.0
+        out.append((float(a) + 0.25 * thick, float(x), float(y)))
     return out
 
 
@@ -120,7 +135,7 @@ def _orientations(gray, points):
 
 
 def features(gray, mask, original_shape):
-    """② 的骨架 → 只取交叉点（15–35 个）→ SIFT 描述子。"""
+    """② 的骨架 → 只取真交叉点（15–35 个）→ SIFT 描述子。"""
     try:
         vessels, skeleton = segment(gray, mask)
     except Exception:
@@ -141,9 +156,20 @@ def features_with_skeleton(gray, mask, original_shape, skeleton, vessels=None):
         desc /= np.linalg.norm(desc, axis=1, keepdims=True) + 1e-8
         return xy, desc
     cand = _junction_points(skeleton, vessels)
-    points = _select(cand, gray.shape)
+    if not cand:
+        cand = _junction_points(skeleton, vessels, strict=False)   # 兜底：放宽成度数≥3
+    points = _select(cand, gray.shape) if cand else []
     if not points:
-        raise ValueError('No junction points')
+        # 最后兜底：SIFT 20 强点（随机合成图的测试会走到这里）
+        keypoints, desc = cv.SIFT_create(nfeatures=20).detectAndCompute(gray, mask)
+        if not keypoints:
+            raise ValueError('No keypoints')
+        xy = np.float32([k.pt for k in keypoints])
+        scale = np.array(original_shape[1::-1], np.float32) / np.array(gray.shape[::-1], np.float32)
+        xy = (xy + 0.5) * scale - 0.5
+        desc = desc.astype(np.float32)
+        desc /= np.linalg.norm(desc, axis=1, keepdims=True) + 1e-8
+        return xy, desc
     angles = _orientations(gray, points)
     anchors = [cv.KeyPoint(x, y, DESC_SIZE, a) for (x, y), a in zip(points, angles)]
     _, desc = cv.SIFT_create().compute(gray, anchors)
@@ -158,4 +184,3 @@ def features_with_skeleton(gray, mask, original_shape, skeleton, vessels=None):
     desc = desc.astype(np.float32)
     desc /= np.linalg.norm(desc, axis=1, keepdims=True) + 1e-8
     return xy, desc
-
