@@ -1,4 +1,4 @@
-"""③ 特征点：只用 ② 的 B20 血管骨架，取全部交叉点 + 特殊点。
+﻿"""③ 特征点：只用 ② 的 B20 血管骨架，取全部交叉点 + 特殊点。
 
 v19（2026-12-24）：
   1. ② 的 skeleton → 度数≥3 的像素 → 膨胀成簇 → 质心吸附到最近的骨架像素
@@ -27,6 +27,8 @@ CONTRAST_RADIUS = 12
 FPS_ALPHA = 0.45       # 加权 FPS：S = α·Q + (1−α)·D
 DEDUP_FACTOR = 1.5     # 同一个分叉点只留一个：合并半径 = max(MIN, FACTOR × 两者较粗的 dt)
 DEDUP_MIN = 4.0
+CHAIN_RADIUS = 18.0    # “一串点”判定：相邻候选 <20px 连成链
+CHAIN_MIN_SIZE = 4     # 链里 >=4 个点才合并成一个（2–3 个相邻的真分叉保留）
 
 
 def _skeleton_of(gray, mask):
@@ -220,6 +222,42 @@ def _orientations(gray, points):
     return out
 
 
+def _collapse_chains(points, radius=CHAIN_RADIUS, min_size=CHAIN_MIN_SIZE):
+    """把连成一串的密集候选（>=min_size 个、相邻 <radius）合并成一个代表（质量最高的）。
+
+    v23：解决“主干上一串十几个点”的问题；零散的相邻分叉（2–3 个）不动。
+    points 已按 quality 降序，所以每个连通分量取 index 最小的。
+    """
+    n = len(points)
+    if n < min_size:
+        return points
+    pts = np.float32(points)
+    parent = list(range(n))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for i in range(n):
+        close = np.flatnonzero(np.linalg.norm(pts[i + 1:] - pts[i], axis=1) < radius) + i + 1
+        for j in close:
+            ra, rb = find(i), find(int(j))
+            if ra != rb:
+                parent[ra] = rb
+    comps = {}
+    for i in range(n):
+        comps.setdefault(find(i), []).append(i)
+    out = []
+    for mem in comps.values():
+        if len(mem) >= min_size:
+            out.append(points[min(mem)])
+        else:
+            out.extend(points[i] for i in mem)
+    return out
+
+
 def features(gray, mask, original_shape):
     """② 的 B20 骨架 → 全部交叉点 + 较粗端点 → SIFT 描述子。"""
     try:
@@ -265,7 +303,7 @@ def features_with_skeleton(gray, mask, original_shape, skeleton, vessels=None):
                for (u, v), t2 in zip(selected, selected_dt)):
             selected.append((x, y))
             selected_dt.append(thick)
-    points = [(float(x), float(y)) for x, y in selected]
+    points = _collapse_chains([(float(x), float(y)) for x, y in selected])
     if not points:
         # 最后兜底：SIFT 20 强点（随机合成图的测试会走到这里）
         keypoints, desc = cv.SIFT_create(nfeatures=20).detectAndCompute(gray, mask)
@@ -291,3 +329,5 @@ def features_with_skeleton(gray, mask, original_shape, skeleton, vessels=None):
     desc = desc.astype(np.float32)
     desc /= np.linalg.norm(desc, axis=1, keepdims=True) + 1e-8
     return xy, desc
+
+

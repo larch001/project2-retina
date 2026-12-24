@@ -12,3 +12,4 @@ time,mode,by,pairs,after_px,ssim_after,note,file
 20261224_2025,baseline,C,20,3.447,0.8749,"v19: all B20-skeleton crossings + thick endpoints (no 35 cap), PR5 preprocess",20261224_2025_baseline_C.csv
 20261224_2102,baseline,C,20,2.616,0.8788,"v21: recover multi-radius junctions (votes>=1), all endpoints small+branch",20261224_2102_baseline_C.csv
 20261224_2136,baseline,C,20,2.497,0.8791,v22: junction-only (no endpoints) + thickness-adaptive dedup (1.5*dt),20261224_2136_baseline_C.csv
+20261224_2223,baseline,C,20,2.492,0.8785,v23: collapse dense candidate chains (>=4 pts within 18px),20261224_2223_baseline_C.csv

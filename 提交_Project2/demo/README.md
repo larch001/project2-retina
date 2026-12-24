@@ -32,18 +32,18 @@ python demo/main.py demo
 （`x_fixed y_fixed x_moving y_moving`，原图坐标，x 向右 y 向下）；每对 20–50 行。
 `registred_images/<编号>_2.<ext>`：把 `_2` 配准到 `_1` 的图，尺寸与 `_1` 相同。
 
-## 当前实现（2026-12-24，v22）
+## 当前实现（2026-12-24，v23）
 
-- ① preprocessing.py：绿通道 → 1200×1200 → 视场掩膜 → 光照校正
-  preprocess_illumination_corrected(blend=0.55)（掩膜内高斯 σ60 背景校正 + CLAHE 2.0/8×8，与直方图均衡 55/45 融合）
-- ② segmentation.py：默认 C，同时提供 B20；③ 显式调用 segment(gray, mask, B20)
-- ③ eature_extraction.py：从 B20 骨架只取交叉点（X 型 4 臂 / Y 型 3 臂，以及多半径补回的粗大血管交叉），**不输出端点**；
-  按 quality（粗细 + 多半径稳定性 + 对比度）排序，做自适应去重（合并半径 = max(4px, 1.5×该处血管粗细)），一个分叉点只留一个；
-  128 维 SIFT 描述子（L2 归一化）；每图 142–370 个（平均 222）
-- ④ matching.py：互检 + 全局/局部仿射几何筛选
-- ⑤ 
-egistration.py：USAC_MAGSAC 估计单应变换
+- ① `preprocessing.py`：绿通道 → 1200×1200 → 视场掩膜 → 光照校正
+  `preprocess_illumination_corrected(blend=0.55)`（掩膜内高斯 σ60 背景校正 + CLAHE 2.0/8×8，与直方图均衡 55/45 融合）
+- ② `segmentation.py`：默认 C，同时提供 B20；③ 显式调用 `segment(gray, mask, "B20")`
+- ③ `feature_extraction.py`：从 B20 骨架只取交叉点（X 型 4 臂 / Y 型 3 臂，以及多半径补回的粗大血管交叉），**不输出端点**；
+  按 quality（粗细 + 多半径稳定性 + 对比度）排序，做自适应去重（合并半径 = max(4px, 1.5×该处血管粗细)）；
+  再把 18px 内连成一串的候选（≥4 个）合并成一个（取 quality 最高）——去掉“主干上一串十几个点”；
+  128 维 SIFT 描述子（L2 归一化）；每图 125–265 个（平均 189.7）
+- ④ `matching.py`：互检 + 全局/局部仿射几何筛选
+- ⑤ `registration.py`：USAC_MAGSAC 估计单应变换
 
 ## 实测（训练集 20 对）
 
-20 / 20 成功，fter_px 平均 **2.4972 px**，SSIM 0.87910，平均内点 60.25。
+20 / 20 成功，`after_px` 平均 **2.4918 px**，SSIM 0.87850，平均内点 49.2。
