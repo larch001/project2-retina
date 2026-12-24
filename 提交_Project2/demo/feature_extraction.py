@@ -22,6 +22,7 @@ ARM_RADIUS = 8
 BORDER_MARGIN = 40     # 离 FOV 边界 <40px 的候选丢弃（② 的骨架在周边有一圈毛刺）
 OTHER_POINTS = 5       # 每张图最多带几个“其它明显点”（骨架端点里较粗的）
 STABILITY_RADII = (6, 8, 10, 15)   # 多半径环上分支数，用来算“结构稳定性”
+MIN_BRANCH_VOTES = 1   # 至少几个半径的环上能看到 >=3 条分支（粗血管处 r=8 可能只数到 1–2）
 CONTRAST_RADIUS = 12
 FPS_ALPHA = 0.45       # 加权 FPS：S = α·Q + (1−α)·D
 
@@ -80,7 +81,10 @@ def _junction_points(gray, skeleton, vessels=None, strict=True):
         x, y = int(x), int(y)
         vals = [_arms(sk, x, y, r) for r in STABILITY_RADII]
         a8 = vals[1]                              # r=8 那一档
-        if strict and a8 not in (3, 4):          # 只要真交叉：Y 分叉或 X 交叉
+        votes = sum(1 for v in vals if v >= 3)
+        # 真交叉：r=8 时是 3/4 臂；或者 4 个半径里至少 MIN_BRANCH_VOTES 个看到 >=3 条分支
+        #（B20 骨架在粗大血管交汇处会成 H 形/小环路，r=8 的环可能只穿到 1–2 段）
+        if strict and a8 not in (3, 4) and votes < MIN_BRANCH_VOTES:
             continue
         agree = sum(1 for v in vals if v == a8) / float(len(vals))
         thick = float(dt[y, x]) if dt is not None else 1.0
@@ -105,9 +109,10 @@ def _junction_points(gray, skeleton, vessels=None, strict=True):
 
 
 def _other_candidates(skeleton, vessels, mask):
-    """辅助点：骨架端点里“较粗”的那些（尖尖的血管末梢），只用来补网格里的空位。
+    """辅助点（特殊点）：骨架端点（血管末梢/小分支的尖点）。
 
-    返回 [(score, x, y)]。分数刻意低于交叉点，网格里已有交叉点时不会替换。
+    v20: 不再要求较粗（dt>=1.5）；细小的分支端点也收进来，补充交叉点之外的特殊点。
+    返回 [(score, x, y)]。
     """
     sk = (skeleton > 0).astype(np.uint8)
     if not sk.any() or vessels is None or mask is None:
@@ -118,7 +123,7 @@ def _other_candidates(skeleton, vessels, mask):
     ys, xs = np.where((sk > 0) & (nb == 1))
     out = []
     for x, y in zip(xs, ys):
-        if dist[y, x] < BORDER_MARGIN or dt[y, x] < 1.5:
+        if dist[y, x] < BORDER_MARGIN:
             continue
         out.append((1.0 + 0.25 * float(dt[y, x]), float(x), float(y)))
     return out

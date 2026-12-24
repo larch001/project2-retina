@@ -32,14 +32,14 @@ python demo/main.py demo
 （`x_fixed y_fixed x_moving y_moving`，原图坐标，x 向右 y 向下）；每对 20–50 行。
 `registred_images/<编号>_2.<ext>`：把 `_2` 配准到 `_1` 的图，尺寸与 `_1` 相同。
 
-## 当前实现（2026-12-24，v19）
+## 当前实现（2026-12-24，v21）
 
 - ① `preprocessing.py`：绿通道 → 1200×1200 → 视场掩膜 → 光照校正
   `preprocess_illumination_corrected(blend=0.55)`（掩膜内高斯 σ60 背景校正 + CLAHE 2.0/8×8，与直方图均衡 55/45 融合）
 - ② `segmentation.py`：默认 C，同时提供 B20；③ 显式调用 `segment(gray, mask, "B20")`
 - ③ `feature_extraction.py`：从 B20 骨架取点 —— **全部交叉点**（X 型 4 臂 / Y 型 3 臂） +
-  **特殊点**（较粗的骨架端点）；每个点的 quality = 粗细 + 多半径稳定性 + 对比度；
-  128 维 SIFT 描述子（L2 归一化）；每图约 170 个点（不再限制 35 个）
+  **特殊点**（骨架端点，大小分支的末端都收）；每个点的 quality = 粗细 + 多半径稳定性 + 对比度；
+  128 维 SIFT 描述子（L2 归一化）；每图 341–869 个（平均 531.6，不再限制 35 个）
 - ④ `matching.py`：互检 + 全局/局部仿射几何筛选
 - ⑤ `registration.py`：USAC_MAGSAC 估计单应变换
 
