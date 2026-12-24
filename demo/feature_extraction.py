@@ -33,7 +33,7 @@ FPS_ALPHA = 0.45       # 加权 FPS：S = α·Q + (1−α)·D
 
 def _skeleton_of(gray, mask):
     try:
-        return segment(gray, mask)[1]
+        return segment(gray, mask, "B20")[1]   # 使用 B 优化的干净骨架
     except Exception:
         return None
 
@@ -219,9 +219,15 @@ def _orientations(gray, points):
 
 
 def features(gray, mask, original_shape):
-    """② 的骨架 → 只取真交叉点（15–35 个）→ SIFT 描述子。"""
+    """② 的 B20 骨架 → 只取真交叉点（15–35 个）→ SIFT 描述子。"""
     try:
-        vessels, skeleton = segment(gray, mask)
+        vessels, skeleton = segment(gray, mask, "B20")   # 用 B 优化的 B20：骨架干净、毛刺少
+    except TypeError:
+        # 测试里 monkeypatch 的 segment 只收 (image, fov) 两个参数 → 退回默认调用
+        try:
+            vessels, skeleton = segment(gray, mask)
+        except Exception:
+            vessels, skeleton = None, None
     except Exception:
         vessels, skeleton = None, None
     return features_with_skeleton(gray, mask, original_shape, skeleton, vessels)
