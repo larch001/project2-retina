@@ -25,6 +25,8 @@ STABILITY_RADII = (6, 8, 10, 15)   # 多半径环上分支数，用来算“结�
 MIN_BRANCH_VOTES = 1   # 至少几个半径的环上能看到 >=3 条分支（粗血管处 r=8 可能只数到 1–2）
 CONTRAST_RADIUS = 12
 FPS_ALPHA = 0.45       # 加权 FPS：S = α·Q + (1−α)·D
+DEDUP_FACTOR = 1.5     # 同一个分叉点只留一个：合并半径 = max(MIN, FACTOR × 两者较粗的 dt)
+DEDUP_MIN = 4.0
 
 
 def _skeleton_of(gray, mask):
@@ -250,13 +252,20 @@ def features_with_skeleton(gray, mask, original_shape, skeleton, vessels=None):
     if not cand:
         cand = _junction_points(gray, skeleton, vessels, strict=False)   # 兜底：放宽成度数≥3
         cand = _interior(cand, mask)
-    other = _other_candidates(skeleton, vessels, mask)
-    # v19: 不再只留 35 个。所有检测到的交叉点都输出，再加上特殊点（较粗的骨架端点）。
-    #      后面的 ④ 匹配会筛掉对不上的点，所以候选要多留。
+    # v22: 不再输出末端端点（端点可能不准确）；只留交叉点，一个分叉点只留一个代表。
     cand_sorted = sorted(cand, key=lambda t: (-t[0], t[1], t[2]))
-    other_sorted = sorted(other, key=lambda t: (-t[0], t[1], t[2]))
-    points = [(float(x), float(y)) for _, x, y in cand_sorted]
-    points += [(float(x), float(y)) for _, x, y in other_sorted]
+    if vessels is not None:
+        dt = cv.distanceTransform((vessels > 0).astype(np.uint8), cv.DIST_L2, 5)
+    else:
+        dt = np.ones(gray.shape, np.float32)
+    selected, selected_dt = [], []
+    for _, x, y in cand_sorted:
+        thick = float(dt[int(y), int(x)])
+        if all((x - u) ** 2 + (y - v) ** 2 >= max(DEDUP_MIN, DEDUP_FACTOR * max(thick, t2)) ** 2
+               for (u, v), t2 in zip(selected, selected_dt)):
+            selected.append((x, y))
+            selected_dt.append(thick)
+    points = [(float(x), float(y)) for x, y in selected]
     if not points:
         # 最后兜底：SIFT 20 强点（随机合成图的测试会走到这里）
         keypoints, desc = cv.SIFT_create(nfeatures=20).detectAndCompute(gray, mask)

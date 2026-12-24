@@ -11,3 +11,4 @@ time,mode,by,pairs,after_px,ssim_after,note,file
 20261224_1943,baseline,C,17,550.185,0.6655,v18: merged PR5 illumination preprocess + B20 skeleton + v16 selection,20261224_1943_baseline_C.csv
 20261224_2025,baseline,C,20,3.447,0.8749,"v19: all B20-skeleton crossings + thick endpoints (no 35 cap), PR5 preprocess",20261224_2025_baseline_C.csv
 20261224_2102,baseline,C,20,2.616,0.8788,"v21: recover multi-radius junctions (votes>=1), all endpoints small+branch",20261224_2102_baseline_C.csv
+20261224_2136,baseline,C,20,2.497,0.8791,v22: junction-only (no endpoints) + thickness-adaptive dedup (1.5*dt),20261224_2136_baseline_C.csv
