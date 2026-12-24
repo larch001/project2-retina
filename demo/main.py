@@ -33,9 +33,9 @@ def write_image(path, image):
 def extract(image, use_vessels):
     gray, mask = preprocess(image)
     if use_vessels:
-        _, skeleton = segment(gray, mask)
+        vessels, skeleton = segment(gray, mask)
         mask = cv.bitwise_and(mask, cv.dilate(skeleton, np.ones((9, 9), np.uint8)))
-        return features_with_skeleton(gray, mask, image.shape, skeleton)
+        return features_with_skeleton(gray, mask, image.shape, skeleton, vessels)
     return features(gray, mask, image.shape)
 
 
