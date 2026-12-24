@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: 系统依赖（OpenCV 需要 libGL）
+        run: sudo apt-get update && sudo apt-get install -y libgl1
+
+      - name: 按 lock 文件装环境
+        run: uv sync --frozen
+
+      - name: 接口契约测试
+        run: uv run pytest
+
+      - name: 代码风格
+        run: uv run ruff check demo tests tools

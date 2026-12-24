@@ -1,0 +1,11 @@
+time,mode,by,pairs,after_px,ssim_after,note,file
+20261214_1514,baseline,lead,20,5.007,0.8695,基线复现 5.01px,20261214_1514_baseline_lead.csv
+20261216_0138,baseline,C,20,2.067,0.8800,initial: SIFT4000 + spatial guard + MAGSAC10,20261216_0138_baseline_C.csv
+20261219_1702,baseline,C,20,1.936,0.8797,SIFT4000 + vessel bifurcation fusion,20261219_1702_baseline_C.csv
+20261221_1120,baseline,D,20,1.897,0.8795,"Regional affine matching, 20/20, pooled inlier rate 93.91%",20261221_1120_baseline_D.csv
+20261221_1120,vessels,D,20,1.927,0.8795,"Regional affine matching, 20/20, pooled inlier rate 93.70%",20261221_1120_vessels_D.csv
+20261223_1416,baseline,B,20,1.894,0.8795,Keep C default; add opt-in B20 segmentation,20261223_1416_baseline_B.csv
+20261223_2155,baseline,C,20,1.894,0.8795,output control points auto 20-50 (v6),20261223_2155_baseline_C.csv
+20261223_2256,baseline,C,20,1.859,0.8794,v7: NFEATURES 6000 + BIFUR_DEDUP 6 (attempt A/C best),20261223_2256_baseline_C.csv
+20261223_2355,baseline,C,20,1.840,0.8794,v8: junction-SIFT dedup merge (MERGE_RADIUS 4),20261223_2355_baseline_C.csv
+20261224_1943,baseline,C,17,550.185,0.6655,v18: merged PR5 illumination preprocess + B20 skeleton + v16 selection,20261224_1943_baseline_C.csv

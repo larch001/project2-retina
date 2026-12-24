@@ -1,0 +1,10 @@
+black1 ValueError No keypoints
+black1200 ValueError No keypoints
+empty segment [np.uint64(0), np.uint64(0)]
+empty features ValueError No keypoints
+match3 ValueError Too few matches
+register3 ValueError 估计单应矩阵至少需要 4 对匹配点
+select0 0
+select12 12
+select55 50
+distinct 1
