@@ -22,3 +22,10 @@ GT 文件没改；这幅图只是把坐标画出来。
 dist_to_skeleton_px, dist_to_vessel_px, on_skeleton, on_vessel。
 
 生成脚本：`extras/make_gt_points_report.py`（读 `train/points` 只用于画图，不进入任何算法）。
+
+## 规律分析
+
+`规律分析.md` + `gt_patterns.csv`（每点的 d_skel / skel_deg / arms8_at_nn / d_feature / dt_at_nn）：
+GT 多在血管中心线附近（到骨架中位 1.4px），但只有 59/400（14.8%）正好在 degree≥3 的分叉像素上；
+84% 最近骨架像素是普通血管段；不过 63.8% 的 GT 在 8px 环内有 ≥3 条分支。
+85% 的 GT 离我们 v23 交叉点 ≤20px（中位 5.4px）；外围 r≥300 占 71%；血管粗细中位 4px。
