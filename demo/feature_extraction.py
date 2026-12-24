@@ -1,4 +1,4 @@
-﻿"""③ 特征点：只用 ② 的血管骨架，只取“真正的交叉点”。
+"""③ 特征点：只用 ② 的血管骨架，只取“真正的交叉点”。
 
 v12：在 v11 的基础上收紧“交叉点”的判定。
   v11 的候选只是「邻域度数≥3 的骨架像素」，但 ② 的骨架在交汇处是粘连的粗团，
@@ -25,6 +25,7 @@ ORIENT_BINS = 36
 GRID = 4
 MIN_SEP = 28.0
 ARM_RADIUS = 8
+BORDER_MARGIN = 40     # 离 FOV 边界 <40px 的候选丢弃（② 的骨架在周边有一圈毛刺）
 
 
 def _skeleton_of(gray, mask):
@@ -106,6 +107,14 @@ def _select(cand, shape, lo=MIN_POINTS, hi=MAX_POINTS, sep=MIN_SEP):
     return chosen
 
 
+def _interior(cand, mask, margin=BORDER_MARGIN):
+    """只保留离 FOV 边界 >= margin 的候选（周边低对比区域的骨架毛刺不要）。"""
+    if mask is None or not cand:
+        return cand
+    dist = cv.distanceTransform((mask > 0).astype(np.uint8), cv.DIST_L2, 5)
+    return [c for c in cand if dist[int(c[2]), int(c[1])] >= margin]
+
+
 def _orientations(gray, points):
     """梯度方向直方图主方向（给 SIFT 描述子做旋转归一化）。"""
     if not points:
@@ -156,8 +165,10 @@ def features_with_skeleton(gray, mask, original_shape, skeleton, vessels=None):
         desc /= np.linalg.norm(desc, axis=1, keepdims=True) + 1e-8
         return xy, desc
     cand = _junction_points(skeleton, vessels)
+    cand = _interior(cand, mask)
     if not cand:
         cand = _junction_points(skeleton, vessels, strict=False)   # 兜底：放宽成度数≥3
+        cand = _interior(cand, mask)
     points = _select(cand, gray.shape) if cand else []
     if not points:
         # 最后兜底：SIFT 20 强点（随机合成图的测试会走到这里）
