@@ -1,14 +1,17 @@
 # Project 2 提交物（demo/）
 
-本文件夹是课程提交的代码：6 个 `.py`（`main.py` + 五个模块）和本 README。
+本文件夹是课程提交的代码：6 个 `.py`（`main.py` + 五个模块）、`requirements.txt` 和本 README。
 `images/`（输入）、`points/`（输出控制点）、`registred_images/`（输出配准图）按助教说明保留为空目录。
 
 ## 环境
 
-- Python 3.13
-- numpy >= 1.26，opencv-python >= 4.9（SIFT、USAC_MAGSAC），scikit-image >= 0.22（骨架细化、SSIM），scipy >= 1.11，simpleitk >= 2.4（⑤ 局部 Demons 校正）
+- Python >= 3.10（开发用 3.13）
+- 依赖见 `requirements.txt`：numpy >= 1.26、opencv-python >= 4.9（SIFT、USAC_MAGSAC）、scikit-image >= 0.22（骨架细化、SSIM）、scipy >= 1.11、simpleitk >= 2.4（⑤ 局部 Demons 校正）
 
 ```powershell
+# 在 demo/ 目录下：
+pip install -r requirements.txt
+# 或直接：
 pip install "numpy>=1.26" "opencv-python>=4.9" "scikit-image>=0.22" "scipy>=1.11" "simpleitk>=2.4"
 # 在本仓库里也可以： uv sync
 ```

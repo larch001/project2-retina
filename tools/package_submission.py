@@ -2,7 +2,7 @@
 
     uv run python tools/package_submission.py --leader 腊炽 --id 3240101909
 
-产出 dist/proj2_<队长>_<学号>.zip，里面是课程要求的 demo/：6 个 .py + README.md + 三个空目录。
+产出 dist/proj2_<队长>_<学号>.zip，里面是课程要求的 demo/：6 个 .py + README.md + requirements.txt + 三个空目录。
 打包源是 提交_Project2/demo（“镜像目录”）；如果它和 demo/ 不一致会先报错，不会打出过期文件。
 """
 from __future__ import annotations
@@ -25,6 +25,7 @@ FILES = [
     "registration.py",
 ]
 README = "README.md"
+REQUIREMENTS = "requirements.txt"
 EMPTY_DIRS = ["images", "points", "registred_images"]
 BANNED = re.compile(r"^\s*(import|from)\s+(torch|onnxruntime|tensorflow|keras|onnx)\b", re.M)
 
@@ -36,7 +37,7 @@ def _sha(path: Path) -> str:
 def check_sync() -> list[str]:
     """镜像目录 提交_Project2/demo 必须和 demo/ 的 7 个文件逐字节一致。"""
     errors = []
-    for name in FILES + [README]:
+    for name in FILES + [README, REQUIREMENTS]:
         src, mirror = DEMO / name, MIRROR / name
         if not src.exists():
             errors.append(f"缺少 demo/{name}")
@@ -96,7 +97,7 @@ def build(leader: str, student_id: str) -> Path:
     if target.exists():
         target.unlink()
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
-        for name in FILES + [README]:
+        for name in FILES + [README, REQUIREMENTS]:
             zf.write(MIRROR / name, f"demo/{name}")
         for d in EMPTY_DIRS:
             zf.writestr(f"demo/{d}/", "")
@@ -119,7 +120,7 @@ def main() -> int:
             print("\n修完后重跑；确认要硬打就加 --force")
             return 1
     else:
-        print("检查通过：镜像=7个文件同步、无深度学习依赖、README 依赖齐全、输出格式正常。")
+        print("检查通过：镜像=8个文件同步、无深度学习依赖、README/requirements 依赖齐全、输出格式正常。")
 
     target = build(args.leader, args.id)
     print(f"\n已生成 {target}（{target.stat().st_size / 1024:.1f} KB）")
