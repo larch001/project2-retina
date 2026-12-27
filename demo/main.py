@@ -40,7 +40,7 @@ def extract(image, use_vessels):
 
 
 def process(a, b, use_vessels=False):
-    x, y = match(*extract(a, use_vessels), *extract(b, use_vessels))
+    x, y = match(*extract(a, use_vessels), *extract(b, use_vessels), images=(a, b))
     return register(a, b, x, y)
 
 
