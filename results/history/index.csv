@@ -13,3 +13,4 @@ time,mode,by,pairs,after_px,ssim_after,note,file
 20261224_2102,baseline,C,20,2.616,0.8788,"v21: recover multi-radius junctions (votes>=1), all endpoints small+branch",20261224_2102_baseline_C.csv
 20261224_2136,baseline,C,20,2.497,0.8791,v22: junction-only (no endpoints) + thickness-adaptive dedup (1.5*dt),20261224_2136_baseline_C.csv
 20261224_2223,baseline,C,20,2.492,0.8785,v23: collapse dense candidate chains (>=4 pts within 18px),20261224_2223_baseline_C.csv
+20261227_1306,baseline,D,20,2.091,0.8807,PR#9: C原图精修+补点接入默认匹配（原第五步），20/20 after 2.0905 SSIM .88069,20261227_1306_baseline_D.csv
