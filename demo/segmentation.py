@@ -8,7 +8,7 @@ DEFAULT_METHOD = "C"
 ACTIVE_METHOD = None
 # enhancement, cleanup, skeleton, threshold
 METHODS = {
-    "B20": ("dual_scale", "texture", "zhang", "adaptive"),
+    "B20": ("single_scale", "texture", "zhang", "adaptive"),
     "H": ("blackhat", "area", "zhang", "fov"),
     "I": ("blackhat", "area", "zhang", "fov_low"),
     "J": ("blackhat", "area", "zhang", "fov_high"),
@@ -146,18 +146,16 @@ def _detect_vessels(
     for theta in np.arange(12) * np.pi / 12:
         u = x * np.cos(theta) + y * np.sin(theta)
         v = y * np.cos(theta) - x * np.sin(theta)
-        for sigma in (0.9, 1.6):
-            narrow = np.exp(-0.5 * (v / sigma) ** 2 - 0.5 * (u / 4) ** 2)
-            wide = np.exp(-0.5 * (v / (sigma * 2.7)) ** 2 - 0.5 * (u / 4) ** 2)
-            ker = wide / wide.sum() - narrow / narrow.sum()
-            ker /= ker[ker > 0].sum()
-            np.maximum(response, cv.filter2D(src, -1, ker.astype("float32")), out=response)
+        sigma = 1.6
+        narrow = np.exp(-0.5 * (v / sigma) ** 2 - 0.5 * (u / 4) ** 2)
+        wide = np.exp(-0.5 * (v / (sigma * 2.7)) ** 2 - 0.5 * (u / 4) ** 2)
+        ker = wide / wide.sum() - narrow / narrow.sum()
+        ker /= ker[ker > 0].sum()
+        np.maximum(response, cv.filter2D(src, -1, ker.astype("float32")), out=response)
     threshold = max(5, t * 0.32)
     fine = _components(np.uint8((response > threshold) & (bh > t * 0.33) & valid) * 255, 20)
     union = trunk | fine
-    # Binary reconstruction = components of union intersecting trunk.
-    recon = _components(union, 1, trunk)
-    return union, recon, response, bh, t
+    return union, response, bh, t
 
 
 def _protect_fovea(gray, v):
@@ -325,66 +323,14 @@ def _clean_fragments(g, v):
     return np.uint8(keep[labels]) * 255
 
 
-def _recover_isolated(g, prev, clean, union, recon, center):
-    candidates = union & ~recon & ~prev
-    cx, cy, confidence = center
-    if confidence >= 20:
-        cv.circle(candidates, (cx, cy), 34, 0, -1)
-    n, lab, stats, _ = cv.connectedComponentsWithStats(candidates)
-    sk = _thin(candidates)
-    y, x = np.nonzero(sk)
-    ids = lab[y, x]
-
-    def count(i):
-        return np.bincount(i, minlength=n)
-
-    length = count(ids)
-    tips = count(ids[cv.filter2D(sk, -1, np.ones((3, 3), np.uint8))[y, x] == 2])
-    span = np.hypot(stats[:, 2], stats[:, 3])
-    # Estimate local normals from the skeleton's second moments.
-    f = sk.astype("float32")
-
-    def box(a):
-        return cv.boxFilter(a, -1, (13, 13), normalize=False)[y, x]
-
-    w = box(f)
-    xx, yy = np.meshgrid(np.arange(g.shape[1], dtype="float32"), np.arange(g.shape[0], dtype="float32"))
-    u, v = box(xx * f) / w, box(yy * f) / w
-    theta = 0.5 * np.arctan2(
-        2 * (box(xx * yy * f) / w - u * v), box(xx * xx * f) / w - u * u - box(yy * yy * f) / w + v * v
-    )
-    z = cv.GaussianBlur(g.astype("float32"), (0, 0), 1)
-    z = cv.copyMakeBorder(z, 7, 7, 7, 7, cv.BORDER_REFLECT_101)
-    x = x + 7
-    y = y + 7
-    contrast = np.zeros(len(x))
-    for r in (4, 7):
-        dx = np.rint(-np.sin(theta) * r).astype(int)
-        dy = np.rint(np.cos(theta) * r).astype(int)
-        contrast = np.maximum(contrast, np.minimum(z[y + dy, x + dx], z[y - dy, x - dx]) - z[y, x])
-    accept = (
-        (span >= 36)
-        & (length >= 30)
-        & (length < 1.8 * span)
-        & (tips <= 3 + length / 40)
-        & (stats[:, 4] <= 6 * length)
-    )
-    accept &= (count(ids[contrast >= 6]) >= 0.62 * length) & (count(ids[contrast >= 10]) >= 0.35 * length)
-    accept[0] = False
-    add = np.uint8(accept[lab]) * 255
-    return clean | add
-
-
 def _segment_b20(gray, mask):
     """B20 uses module A's 1200-square coordinates. No file I/O or annotations."""
     if gray.shape != (1200, 1200):
         raise ValueError("B20 requires the 1200 x 1200 output of preprocess()")
-    union, recon, response, bh, t = _detect_vessels(gray, mask)
-    clean, center = _protect_fovea(gray, recon)
+    union, response, bh, t = _detect_vessels(gray, mask)
+    clean, center = _protect_fovea(gray, union)
     seed = _smooth_boundary(clean, mask)
     extra = _expand_weak(seed, mask, response, bh, t, center)
     expanded = seed | _filter_parallel(extra)
     cleaned = _clean_fragments(gray, expanded)
-    # Do not reintroduce fragments removed by cleanup.
-    final = _recover_isolated(gray, expanded, cleaned, union, recon, center)
-    return final, _thin(final) * 255
+    return cleaned, _thin(cleaned) * 255
